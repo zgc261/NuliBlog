@@ -1,21 +1,9 @@
-    <section class="toolbar">
+    <section class="toolbar nb-reading-toolbar">
         <a class="mobile-brand" href="{$host}" aria-label="返回首页"><img src="{$host}zb_users/theme/{$theme}/images/logo.png" alt="{$name}" width="36" height="36" /></a>
-    	<a class="homelink"><span class="switch glyphicon glyphicon-th-list"></span></a>
-        <div class="btnList">
-            <div class="link btn-group toolbar-home">
-        	    <a href="{$host}" class="btn btn-default">{$name}</a>
-            </div>
-            {if $article.Prev}
-            <div class="link btn-group">
-        	    <a href="{$article.Prev.Url}" class="btn btn-default" title="{$article.Prev.Title}" aria-label="上一篇"><span class="glyphicon glyphicon-arrow-left" aria-hidden="true"></span><span>上一篇</span></a>
-            </div>
-            {/if}
-            {if $article.Next}
-            <div class="link btn-group">
-        	    <a href="{$article.Next.Url}" class="btn btn-default" title="{$article.Next.Title}" aria-label="下一篇"><span>下一篇</span><span class="glyphicon glyphicon-arrow-right" aria-hidden="true"></span></a>
-            </div>
-            {/if}
-        </div>
+        <a class="homelink" role="button" tabindex="0" aria-label="展开或收起菜单"><span class="switch glyphicon glyphicon-th-list"></span></a>
+        <a class="nb-toolbar-name" href="{$host}">{$name}</a>
+        {php}echo NuliBlog_ToolbarNavigation($article);{/php}
+        <div class="nb-toolbar-right"></div>
     </section>
     <section class="artshow content">
         <div class="box"  style="max-width:1000px">
@@ -35,6 +23,8 @@
             </dl>
             {/if}
 
+{php}echo NuliBlog_SeriesMembership($article);{/php}
+{php}echo NuliBlog_ArticleNavigation($article);{/php}
 {if !$article.IsLock}
 {template:comments}
 {/if}

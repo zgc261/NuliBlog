@@ -3,7 +3,7 @@
     function init() {
         var article = document.querySelector('.artshow.content');
         var words = article && article.querySelector('.words');
-        if (!words || article.querySelector('.article-toc-rail')) return;
+        if (!words || (article.hasAttribute('data-showcase') && ['project','series'].indexOf(article.getAttribute('data-showcase')) === -1) || article.querySelector('.article-toc-rail')) return;
         var headings = Array.from(words.querySelectorAll('h2,h3')).filter(function (h) {
             return h.textContent.trim() && !h.closest('pre,code,.mermaid,.katex,[hidden]');
         });
@@ -78,7 +78,7 @@
         backdrop.hidden = true;
         document.body.appendChild(backdrop);
         var toolbarElement = document.querySelector('section.toolbar');
-        (toolbarElement || document.body).appendChild(toggle);
+        ((toolbarElement && toolbarElement.querySelector('.nb-toolbar-right')) || toolbarElement || document.body).appendChild(toggle);
         document.body.classList.add('article-toc-enabled');
         var wide = window.matchMedia('(min-width:1101px)');
         var layoutState = window.NuliBlogLayoutState;
@@ -184,7 +184,7 @@
     }
     function start() {
         var words = document.querySelector('.artshow.content .words');
-        if (!words) return;
+        if (!words || (words.closest('[data-showcase]') && ['project','series'].indexOf(words.closest('[data-showcase]').getAttribute('data-showcase')) === -1)) return;
         init();
         if (document.querySelector('.article-toc-rail') || !window.MutationObserver) return;
         // Markdown editors may replace a hidden textarea with HTML after DOM ready,

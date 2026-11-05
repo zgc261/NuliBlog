@@ -2,9 +2,6 @@
         <a class="mobile-brand" href="{$host}" aria-label="返回首页"><img src="{$host}zb_users/theme/{$theme}/images/logo.png" alt="{$name}" width="36" height="36" /></a>
     	<a class="homelink"><span class="switch glyphicon glyphicon-th-list"></span></a>
         <div class="btnList">
-            <div class="link btn-group toolbar-home">
-        	    <a href="{$host}" class="btn btn-default">{$name}</a>
-            </div>
             {if $article.Prev}
             <div class="link btn-group">
         	    <a href="{$article.Prev.Url}" class="btn btn-default" title="{$article.Prev.Title}" aria-label="上一篇"><span class="glyphicon glyphicon-arrow-left" aria-hidden="true"></span><span>上一篇</span></a>

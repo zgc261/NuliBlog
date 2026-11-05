@@ -1,10 +1,21 @@
 <?php
+require_once __DIR__ . '/include/showcase.php';
+require_once __DIR__ . '/include/content-types.php';
+require_once __DIR__ . '/include/article-features.php';
+
 #注册插件
 RegisterPlugin("NuliBlog","ActivePlugin_NuliBlog");
 
 function ActivePlugin_NuliBlog() {
     NuliBlog_InitializeConfig();
+    foreach (array('Filter_Plugin_PostArticle_Core','Filter_Plugin_PostPage_Core') as $hook) {
+        Add_Filter_Plugin($hook,'NuliBlog_SaveProperties');
+        $GLOBALS['hooks'][$hook]=array('NuliBlog_SaveProperties'=>PLUGIN_EXITSIGNAL_NONE)+$GLOBALS['hooks'][$hook];
+    }
 	Add_Filter_Plugin('Filter_Plugin_Admin_TopMenu','NuliBlog_AddMenu');
+    Add_Filter_Plugin('Filter_Plugin_PostArticle_Core','NuliBlog_MomentAutoTitle');
+    Add_Filter_Plugin('Filter_Plugin_Edit_End','NuliBlog_MomentEditorAssets');
+    Add_Filter_Plugin('Filter_Plugin_OutputOptionItemsOfTemplate','NuliBlog_LegacyProjectTemplateOption');
 }
 
 function NuliBlog_AddMenu(&$m){
@@ -18,8 +29,9 @@ function NuliBlog_SubMenu($id){
 		1 => array('SEO设置', 'seo', 'left', false),
 	);
 	foreach($arySubMenu as $k => $v){
-		echo '<a href="?act='.$v[1].'" '.($v[3]==true?'target="_blank"':'').'><span class="m-'.$v[2].' '.($id==$v[1]?'m-now':'').'">'.$v[0].'</span></a>';
+		echo '<a href="main.php?act='.$v[1].'" '.($v[3]==true?'target="_blank"':'').'><span class="m-'.$v[2].' '.($id==$v[1]?'m-now':'').'">'.$v[0].'</span></a>';
 	}
+    echo '<a href="showcase.php"><span class="m-left ' . ($id === 'showcase' ? 'm-now' : '') . '">页面内容</span></a>';
 }
 
 /** Initialize once; identify prior settings by their field signature, not a former theme ID. */
@@ -63,6 +75,10 @@ function NuliBlog_InitializeConfig() {
 }
 function InstallPlugin_NuliBlog() {
     NuliBlog_InitializeConfig();
+    foreach (array('Filter_Plugin_PostArticle_Core','Filter_Plugin_PostPage_Core') as $hook) {
+        Add_Filter_Plugin($hook,'NuliBlog_SaveProperties');
+        $GLOBALS['hooks'][$hook]=array('NuliBlog_SaveProperties'=>PLUGIN_EXITSIGNAL_NONE)+$GLOBALS['hooks'][$hook];
+    }
 }
 //自定义函数：友好时间显示
 function NuliBlog_TimeAgo( $ptime ){
@@ -183,6 +199,7 @@ function NuliBlog_Navbar($content) {
 // Plain, escaped summaries shared by featured and regular article list entries.
 function NuliBlog_ListSummary($article) {
     foreach (array($article->Intro, $article->Content) as $source) {
+        try {$source=NuliBlog_ParseProperties($source)['body'];} catch (InvalidArgumentException $e) {}
         $source = preg_replace('/<(script|style|pre|svg|textarea)\b[^>]*>.*?<\/\1>/is', ' ', $source);
         $source = preg_replace('/<(?:br|\/p|\/div|\/li|\/h[1-6])\b[^>]*>/i', ' ', $source);
         $text = html_entity_decode(strip_tags($source), ENT_QUOTES, 'UTF-8');

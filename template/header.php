@@ -1,12 +1,18 @@
 <?php die();?>
+{php}
+$nuliblog_special = isset($nuliblog_special_kind) && in_array($nuliblog_special_kind, array('moment','photo'), true);
+$nuliblog_showcase = isset($nuliblog_page_kind) && (isset(NuliBlog_ShowcaseKinds()[$nuliblog_page_kind]) || $nuliblog_page_kind === 'series');
+$nuliblog_reading = ($type === 'article' || $type === 'page') && (!$nuliblog_showcase || in_array($nuliblog_page_kind,array('project','series'),true));
+{/php}
 <!DOCTYPE HTML>
-<html data-nuliblog-page-group="{if $type=='article' || $type=='page'}article{else}listing{/if}">
+<html data-nuliblog-page-group="{if $type=='page'}page{elseif $nuliblog_reading}article{else}listing{/if}">
 <head>
 <script>
 (function() {
  var root = document.documentElement;
- var group = root.getAttribute('data-nuliblog-page-group') === 'article' ? 'article' : 'listing';
- var menuKey = group === 'article' ? 'NuliBlog-article-nav-open' : 'NuliBlog-list-nav-open';
+ var group = root.getAttribute('data-nuliblog-page-group');
+ if (['article','page','listing'].indexOf(group) < 0) group = 'listing';
+ var menuKey = group === 'article' ? 'NuliBlog-article-nav-open' : group === 'page' ? 'NuliBlog-page-nav-open' : 'NuliBlog-list-nav-open';
  var tocKey = 'NuliBlog-article-toc-open';
  // Migrate compatible browser preferences without retaining a former namespace.
  try {
@@ -40,7 +46,7 @@
   group: group,
   getMenu: function() {
    var desktop = window.matchMedia('(min-width:1101px)').matches;
-   return read(menuKey, desktop && (group !== 'article' || !read(tocKey, true)));
+   return read(menuKey, desktop && (group === 'listing' || (group === 'article' && !read(tocKey, true))));
   },
   setMenu: function(value) { write(menuKey, value); },
   getToc: function() { return read(tocKey, true); },
@@ -87,10 +93,25 @@
 <link rel="stylesheet" href="{$host}zb_users/theme/{$theme}/style/NuliBlog.css?v=20261031-nuliblog1" type="text/css" media="all"/>
 <link rel="stylesheet" href="{$host}zb_users/theme/{$theme}/style/misans-subsets.css?v=20261031-nuliblog1" type="text/css" media="all"/>
 <link rel="stylesheet" href="{$host}zb_users/theme/{$theme}/style/responsive.css?v=20261031-nuliblog1" type="text/css" media="all"/>
-{if $type=='article' || $type=='page'}
+<script src="{$host}zb_users/theme/{$theme}/js/properties.js?v=20261105-tree1"></script>
+<script src="{$host}zb_users/theme/{$theme}/js/article-features.js?v=20261105-layout1" defer></script>
+<link rel="stylesheet" href="{$host}zb_users/theme/{$theme}/style/content-types.css?v=20261104i" type="text/css" media="all"/>
+{if $nuliblog_reading && !$nuliblog_special}
 <link rel="stylesheet" href="{$host}zb_users/theme/{$theme}/style/article-toc.css?v=20261031-nuliblog1" type="text/css" media="all"/>
-<script src="{$host}zb_users/theme/{$theme}/js/article-toc.js?v=20261031-nuliblog1" defer></script>
+<script src="{$host}zb_users/theme/{$theme}/js/article-toc.js?v=20261105-series1" defer></script>
 {/if}
+{if $nuliblog_showcase || $nuliblog_special}
+<link rel="stylesheet" href="{$host}zb_users/theme/{$theme}/style/showcase.css?v=20261104i" type="text/css" media="all"/>
+<script src="{$host}zb_users/theme/{$theme}/js/showcase.js?v=20261104i" defer></script>
+<link rel="stylesheet" href="{$host}zb_users/theme/{$theme}/style/showcase-extra.css?v=20261104i" type="text/css" media="all"/>
+<script src="{$host}zb_users/theme/{$theme}/js/showcase-extra.js?v=20261104i" defer></script>
+<script src="{$host}zb_users/theme/{$theme}/js/content-types.js?v=20261104i" defer></script>
+<link rel="stylesheet" href="{$host}zb_users/theme/{$theme}/style/gallery.css?v=20261104i"/>
+<script src="{$host}zb_users/theme/{$theme}/js/gallery.js?v=20261104i" defer></script>
+{/if}
+{if $nuliblog_showcase && $nuliblog_page_kind=='series'}<script src="{$host}zb_users/theme/{$theme}/js/series.js?v=20261105-tree1" defer></script>{/if}
+<link rel="stylesheet" href="{$host}zb_users/theme/{$theme}/style/series.css?v=20261105-tree1"/>
+<link rel="stylesheet" href="{$host}zb_users/theme/{$theme}/style/article-features.css?v=20261105-layout1"/>
 {if $type=="index" && $page=="1"}
 <link rel="alternate" type="application/rss+xml" href="{$feedurl}" title="{$name}" />
 <link rel="EditURI" type="application/rsd+xml" title="RSD" href="{$host}zb_system/xml-rpc/?rsd" />

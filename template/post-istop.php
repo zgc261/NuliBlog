@@ -1,4 +1,7 @@
 <?php die();?>
+{if $article.Template=='article-moment'}
+{template:post-moment}
+{else}
 <li class="post-entry toplist">
   <div class="right post-entry-body">
     <span class="pin-badge"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M8 3h8l-1 6 4 4v2H5v-2l4-4-1-6zM12 15v7"/></svg>置顶精选</span>
@@ -12,3 +15,5 @@
     </div>
   </div>
 </li>
+
+{/if}

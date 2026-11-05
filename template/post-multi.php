@@ -1,4 +1,7 @@
 <?php die();?>
+{if $article.Template=='article-moment'}
+{template:post-moment}
+{else}
 <li class="post-entry">
   <div class="right post-entry-body">
     <h2 class="title"><a href="{$article.Url}" target="_blank" rel="noopener">{$article.Title}</a></h2>
@@ -11,3 +14,5 @@
     </div>
   </div>
 </li>
+
+{/if}
