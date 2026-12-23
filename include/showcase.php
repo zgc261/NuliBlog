@@ -4,12 +4,16 @@ require_once __DIR__ . '/showcase-extra.php';
 require_once __DIR__ . '/gallery.php';
 require_once __DIR__ . '/article-features.php';
 require_once __DIR__ . '/series.php';
+require_once __DIR__ . '/products.php';
+require_once __DIR__ . '/topics.php';
+require_once __DIR__ . '/tasks.php';
+require_once __DIR__ . '/navigation.php';
 
 function NuliBlog_ShowcaseEscape($value) {
     return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
 }
 function NuliBlog_ShowcaseDefaults() {
-    $data = array('series'=>array(), 'page_banners'=>array(), 'appearance'=>array('banner'=>'','navigation'=>'typed'), 'photo_articles' => array(), 'links' => array(), 'projects' => array(), 'about' => array('name' => '', 'tagline' => '', 'bio' => '', 'avatar' => '', 'interests' => '', 'contacts' => array(), 'timeline' => array()));
+    $data = array('tasks'=>array(), 'topics'=>array(), 'nav_icons'=>array(), 'nav_priority'=>array(), 'series'=>array(), 'page_banners'=>array(), 'appearance'=>array('banner'=>'','navigation'=>'typed'), 'photo_articles' => array(), 'links' => array(), 'projects' => array(), 'about' => array('name' => '', 'tagline' => '', 'bio' => '', 'avatar' => '', 'interests' => '', 'contacts' => array(), 'timeline' => array()));
     foreach (NuliBlog_ShowcaseExtraSchema() as $kind => $schema) $data[$kind] = array();
     return $data;
 }
@@ -60,6 +64,9 @@ function NuliBlog_ShowcaseNormalize(array $data) {
         $status = NuliBlog_ShowcaseText($row, 'status', 20, '项目状态') ?: 'active';
         if (!in_array($status, array('active', 'developing', 'maintained', 'archived'), true)) throw new InvalidArgumentException('项目状态不正确。');
         $item['status'] = $status;
+        $owner = NuliBlog_ShowcaseText($row, 'owner', 20, '项目归属') ?: 'personal';
+        if (!in_array($owner, array('personal', 'third-party'), true)) throw new InvalidArgumentException('项目归属不正确。');
+        $item['owner'] = $owner;
         if (isset($row['featured']) && !is_scalar($row['featured'])) throw new InvalidArgumentException('精选状态格式不正确。');
         $item['featured'] = isset($row['featured']) && (string)$row['featured'] === '1';
         $item['updated'] = NuliBlog_ShowcaseText($row, 'updated', 10, '更新日期');
@@ -122,6 +129,8 @@ function NuliBlog_ShowcasePageUrl($template) {
 }
 function NuliBlog_ShowcaseIcon($name) {
     if($name==='series')$name='reading';
+    if($name==='products')$name='demo';
+    if($name==='topic')$name='categories';
     if ($name === 'github') return '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .297a12 12 0 00-3.793 23.384c.6.111.82-.261.82-.577v-2.234c-3.338.726-4.043-1.416-4.043-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.09-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.108-.775.418-1.305.762-1.605-2.665-.303-5.467-1.334-5.467-5.932 0-1.31.469-2.381 1.236-3.221-.124-.303-.536-1.524.117-3.176 0 0 1.008-.322 3.301 1.23a11.51 11.51 0 016.008 0c2.291-1.552 3.297-1.23 3.297-1.23.655 1.652.243 2.873.119 3.176.77.84 1.235 1.911 1.235 3.221 0 4.61-2.807 5.625-5.479 5.922.43.372.823 1.102.823 2.222v3.294c0 .319.216.694.825.576A12.004 12.004 0 0012 .297z"/></svg>';
 
     $paths = array('links' => 'M10 13a5 5 0 007 0l4-4a5 5 0 00-7-7l-3 3M14 11a5 5 0 00-7 0l-4 4a5 5 0 007 7l3-3', 'projects' => 'M3 7h7l2 3h9v11H3zM3 7V3h7l2 4', 'about' => 'M16 7a4 4 0 11-8 0 4 4 0 018 0M4 21v-3a8 8 0 0116 0v3', 'arrow' => 'M5 12h14M13 6l6 6-6 6');
@@ -154,7 +163,13 @@ function NuliBlog_ShowcaseHeading($article, $kind) {
 }
 function NuliBlog_ShowcaseFilter(array $groups, $label, $kind='') {
     if (!$groups) return '';
-    $collection=in_array($kind,array('reading','resources'),true);
+    $collection=in_array($kind,array('reading','resources','products'),true);
+    if($kind==='resources') {
+        $html='<div class="showcase-filter showcase-collection-filter collection-filter-resources resource-filter-bar" data-showcase-filter><span class="resource-filter-stats">'.NuliBlog_ResourceIcon('').'<span data-filter-count role="status" aria-live="polite"></span></span><div class="showcase-filter-tabs" role="group" aria-label="资源分类"><button type="button" data-filter-group="" aria-pressed="true">'.NuliBlog_ResourceIcon('').'<span>全部</span></button>';
+        foreach(array_keys($groups) as $group)$html.='<button type="button" data-filter-group="'.NuliBlog_ShowcaseEscape($group).'" aria-pressed="false">'.NuliBlog_ResourceIcon($group).'<span>'.NuliBlog_ShowcaseEscape($group).'</span></button>';
+        $html.='</div><label class="showcase-search"><span class="showcase-sr-only">搜索资源名称、介绍或分类</span><input type="search" placeholder="搜索资源…" data-showcase-search autocomplete="off"></label>'.NuliBlog_ViewTools($kind);
+        return $html.'</div>';
+    }
     $html='<div class="showcase-filter'.($collection?' showcase-collection-filter collection-filter-'.$kind:'').'" data-showcase-filter><div class="showcase-filter-tabs" role="group" aria-label="'.NuliBlog_ShowcaseEscape($label).'"><button type="button" data-filter-group="" aria-pressed="true">全部</button>';
     foreach(array_keys($groups) as $group)$html.='<button type="button" data-filter-group="'.NuliBlog_ShowcaseEscape($group).'" aria-pressed="false">'.NuliBlog_ShowcaseEscape($group).'</button>';
     $html.='</div>';
@@ -193,26 +208,44 @@ function NuliBlog_ShowcaseLinks($article) {
     return $html;
 }
 function NuliBlog_ShowcaseProjectCard(array $item, array $targets) {
+    $owner = isset($item['owner']) && $item['owner'] === 'third-party' ? '第三方项目' : '个人项目';
     $labels = array('active' => '可使用', 'developing' => '开发中', 'maintained' => '持续维护', 'archived' => '已归档');
-    $html = '<article class="showcase-project-card" data-showcase-card data-group="' . NuliBlog_ShowcaseEscape($item['group']) . '" data-search="' . NuliBlog_ShowcaseEscape($item['name'] . ' ' . $item['description']) . '"><div class="showcase-project-cover">' . NuliBlog_ShowcaseMonogram($item['name'], $item['image'], true) . '<span class="showcase-status status-' . $item['status'] . '">' . $labels[$item['status']] . '</span></div><div class="showcase-project-copy"><span class="showcase-card-category">' . NuliBlog_ShowcaseEscape($item['group']) . '</span><h3>' . NuliBlog_ShowcaseEscape($item['name']) . '</h3><p>' . NuliBlog_ShowcaseEscape($item['description']) . '</p><div class="showcase-project-actions">';
+    $html = '<article class="showcase-project-card" data-showcase-card data-owner="' . (isset($item['owner']) ? $item['owner'] : 'personal') . '" data-group="' . NuliBlog_ShowcaseEscape($item['group']) . '" data-search="' . NuliBlog_ShowcaseEscape($item['name'] . ' ' . $item['description']) . '"><div class="showcase-project-cover">' . NuliBlog_ShowcaseMonogram($item['name'], $item['image'], true) . '<span class="showcase-status status-' . $item['status'] . '">' . $labels[$item['status']] . '</span></div><div class="showcase-project-copy"><span class="showcase-card-category">' . NuliBlog_ShowcaseEscape($item['group']) . '</span><span class="nb-project-owner">' . $owner . '</span><h3>' . NuliBlog_ShowcaseEscape($item['name']) . '</h3><p>' . NuliBlog_ShowcaseEscape($item['description']) . '</p><div class="showcase-project-actions">';
     if ($item['page_id'] && isset($targets[$item['page_id']])) $html .= '<a class="showcase-button" href="' . NuliBlog_ShowcaseEscape($targets[$item['page_id']]->Url) . '">' . NuliBlog_ShowcaseActionLabel('intro', '查看介绍') . '</a>';
-    foreach (array('demo' => '在线体验', 'source' => '源代码', 'download' => '下载') as $key => $label) if ($item[$key] !== '') $html .= '<a class="showcase-text-link" href="' . NuliBlog_ShowcaseEscape($item[$key]) . '" target="_blank" rel="noopener noreferrer">' . NuliBlog_ShowcaseActionLabel($key, $label) . '</a>';
+    foreach (array('demo' => '在线体验', 'source' => '源代码') as $key => $label) if ($item[$key] !== '') $html .= '<a class="showcase-text-link" href="' . NuliBlog_ShowcaseEscape($item[$key]) . '" target="_blank" rel="noopener noreferrer">' . NuliBlog_ShowcaseActionLabel($key, $label) . '</a>';
     $html .= '</div>';
     if ($item['updated'] !== '') $html .= '<p class="showcase-updated">更新于 ' . NuliBlog_ShowcaseEscape($item['updated']) . '</p>';
     return $html . '</div></article>';
 }
 function NuliBlog_ShowcaseProjects() {
-    $data = NuliBlog_ShowcaseData(); $groups = array(); $featured = array(); $others = array();
-    foreach ($data['projects'] as $item) { $groups[$item['group']] = true; if ($item['featured']) $featured[] = $item; else $others[] = $item; }
-    $html = NuliBlog_ShowcaseFilter($groups, '项目'); $targets = $data['projects'] ? NuliBlog_ShowcaseProjectTargets() : array();
-    foreach (array('精选项目' => $featured, '更多作品' => $others) as $title => $items) {
+    $data = NuliBlog_ShowcaseData();
+    $groups = array();
+    $sections = array('featured'=>array(), 'personal'=>array(), 'third-party'=>array());
+    $featuredThirdParty = array();
+    foreach ($data['projects'] as $item) {
+        $owner = isset($item['owner']) && $item['owner'] === 'third-party' ? 'third-party' : 'personal';
+        $groups[$item['group']] = true;
+        if ($item['featured']) {
+            if ($owner === 'personal') $sections['featured'][] = $item;
+            else $featuredThirdParty[] = $item;
+        } else $sections[$owner][] = $item;
+    }
+    $sections['featured'] = array_merge($sections['featured'], $featuredThirdParty);
+    $html = NuliBlog_ShowcaseFilter($groups, '项目');
+    $html .= '<label class="nb-project-owner-filter">项目来源 <select data-project-owner-filter><option value="">全部来源</option><option value="personal">个人项目</option><option value="third-party">第三方项目</option></select></label>';
+    $targets = $data['projects'] ? NuliBlog_ShowcaseProjectTargets() : array();
+    $titles = array('featured'=>'精选项目', 'personal'=>'个人项目', 'third-party'=>'第三方项目');
+    $viewToolsShown = false;
+    foreach ($sections as $key => $items) {
         if (!$items) continue;
-        $html .= '<section class="showcase-group' . ($title === '精选项目' ? ' showcase-featured' : '') . '" data-card-group><div class="showcase-section-title showcase-projects-heading"><h2>' . $title . '</h2><span>' . count($items) . ' 个项目</span>'.($title==='更多作品'?NuliBlog_ViewTools('projects'):'').'</div><div class="showcase-projects-grid">';
+        $tools = $key !== 'featured' && !$viewToolsShown ? NuliBlog_ViewTools('projects') : '';
+        if ($tools !== '') $viewToolsShown = true;
+        $html .= '<section class="showcase-group' . ($key === 'featured' ? ' showcase-featured' : '') . '" data-card-group><div class="showcase-section-title showcase-projects-heading"><h2>' . $titles[$key] . '</h2><span>' . count($items) . ' 个项目</span>' . $tools . '</div><div class="showcase-projects-grid">';
         foreach ($items as $item) $html .= NuliBlog_ShowcaseProjectCard($item, $targets);
         $html .= '</div></section>';
     }
-    if (!$data['projects']) $html .= '<div class="showcase-empty">新的作品正在整理，欢迎稍后再来。</div>';
-    return $html . '<div class="showcase-empty" data-filter-empty hidden>没有找到匹配的项目，试试其他分类或关键词。</div>';
+    if (!$data['projects']) $html .= '<div class="showcase-empty">项目正在整理中。</div>';
+    return $html . '<div class="showcase-empty" data-filter-empty hidden>没有找到匹配的项目，请尝试其他条件。</div>';
 }
 function NuliBlog_ShowcaseProjectHero($article) {
     $data = NuliBlog_ShowcaseData(); $project = null;
@@ -225,7 +258,7 @@ function NuliBlog_ShowcaseProjectHero($article) {
     $projectsUrl = NuliBlog_ShowcasePageUrl('page-projects');
     if ($project || $projectsUrl !== '') {
         $html .= '<div class="showcase-hero-actions">';
-        if ($project) foreach (array('demo'=>'在线体验','source'=>'源代码','download'=>'下载') as $key=>$label) if ($project[$key] !== '') $html .= '<a class="showcase-button ' . ($key==='demo'?'':'secondary') . '" href="' . NuliBlog_ShowcaseEscape($project[$key]) . '" target="_blank" rel="noopener noreferrer">' . NuliBlog_ShowcaseActionLabel($key,$label) . '</a>';
+        if ($project) foreach (array('demo'=>'在线体验','source'=>'源代码') as $key=>$label) if ($project[$key] !== '') $html .= '<a class="showcase-button ' . ($key==='demo'?'':'secondary') . '" href="' . NuliBlog_ShowcaseEscape($project[$key]) . '" target="_blank" rel="noopener noreferrer">' . NuliBlog_ShowcaseActionLabel($key,$label) . '</a>';
         if ($projectsUrl !== '') $html .= '<a class="showcase-button secondary showcase-project-back" href="' . NuliBlog_ShowcaseEscape($projectsUrl) . '">' . NuliBlog_ShowcaseActionLabel('back','返回项目列表') . '</a>';
         $html .= '</div>';
     }
@@ -265,5 +298,7 @@ function NuliBlog_ShowcaseTimeline() {
 function NuliBlog_ShowcaseAdminAssets() {
     global $zbp;
     $base = NuliBlog_ShowcaseEscape($zbp->host . 'zb_users/theme/NuliBlog/');
-    echo '<link rel="stylesheet" href="' . $base . 'style/showcase-admin.css?v=20261105-tree1"><script src="' . $base . 'js/showcase-admin.js?v=20261105-tree1" defer></script><script src="' . $base . 'js/series-admin.js?v=20261105-tree1" defer></script>';
+    echo '<script src="'.$base.'js/tasks-admin.js?v=20261118-task2" defer></script>';
+    echo '<link rel="stylesheet" href="'.$base.'style/topics-admin.css?v=20261117-topic1"><script src="'.$base.'js/topics-admin.js?v=20261117-topic1" defer></script>';
+    echo '<link rel="stylesheet" href="' . $base . 'style/showcase-admin.css?v=20261118-layout"><script src="' . $base . 'js/showcase-admin.js?v=20261118-layout" defer></script><script src="' . $base . 'js/series-admin.js?v=20261105-tree1" defer></script><script src="'.$base.'js/products-admin.js?v=20261106-products1" defer></script><script src="'.$base.'js/navigation-admin.js?v=20261109-media1" defer></script>';
 }

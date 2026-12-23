@@ -3,7 +3,7 @@
         <a class="homelink" role="button" tabindex="0" aria-label="展开或收起菜单"><span class="switch glyphicon glyphicon-th-list"></span></a>
         <a class="nb-toolbar-name" href="{$host}">{$name}</a>
         {php}echo NuliBlog_ToolbarNavigation($article);{/php}
-        <div class="nb-toolbar-right"></div>
+        <div class="nb-toolbar-right">{template:toolbar-controls}</div>
     </section>
     <section class="artshow content">
         <div class="box"  style="max-width:1000px">
@@ -11,6 +11,7 @@
         	<h1>{$article.Title}</h1>
             <span class="rel"><span class="meta-item meta-author"><img src="{$article.Author.Avatar}" alt="" width="20" height="20" />{$name}</span><span class="meta-item"><svg class="meta-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8v4l3 2M21 12a9 9 0 11-18 0 9 9 0 0118 0"/></svg><span>{$article.Time('Y-m-d')}</span></span><span class="meta-item"><svg class="meta-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM15 12a3 3 0 11-6 0 3 3 0 016 0"/></svg><span>阅读 {$article.ViewNums}</span></span><span class="meta-item"><svg class="meta-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h7l2 3h9v12H3z"/></svg><a href="{$article.Category.Url}">{$article.Category.Name}</a></span></span>
             </div>
+            {php}echo NuliBlog_ProductDetails($article);{/php}
             <div class="words">
                 {$article.Content}
             </div>

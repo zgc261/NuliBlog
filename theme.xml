@@ -4,16 +4,16 @@
 <name>NuliBlog</name>
 <url>https://zgc261.com/</url>
 <note>一款扁平风格简洁自适应主题</note>
-<description>侧重阅读体验的响应式个人博客主题，支持 MiSans 字体分包、文章目录和 15 种独立页面模板和项目、说说、摄影及系列汇总文章模板。</description>
+<description>侧重阅读体验的响应式个人博客主题，支持 MiSans 字体分包、文章目录和 多种独立页面模板和项目、说说、摄影及系列汇总文章模板。</description>
 <path></path>
 <include></include>
 <level>1</level>
 <author><name>NuliBlog</name><email></email><url>https://zgc261.com/</url></author>
 <source><name></name><email></email><url></url></source>
 <adapted>151603</adapted>
-<version>1.9.0</version>
+<version>1.21.2</version>
 <pubdate>2026-10-31</pubdate>
-<modified>2026-11-05</modified>
+<modified>2026-11-18</modified>
 <price>0</price>
 <advanced>
   <dependency></dependency>

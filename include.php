@@ -2,6 +2,7 @@
 require_once __DIR__ . '/include/showcase.php';
 require_once __DIR__ . '/include/content-types.php';
 require_once __DIR__ . '/include/article-features.php';
+require_once __DIR__ . '/include/archive-calendar.php';
 
 #注册插件
 RegisterPlugin("NuliBlog","ActivePlugin_NuliBlog");
@@ -103,14 +104,20 @@ function NuliBlog_TimeAgo( $ptime ){
     };
 }
 //hot tags
-function NuliBlog_GethotTags($num){
-	global $zbp;
-	$str = '';
-	$tagArray = $zbp->GetTagList('','',array('tag_Count'=>'DESC'),array($num),'');	
-	foreach ($tagArray as $tag) {
-		$str .= '<a href="'.$tag->Url.'" title="'.$tag->Count.'" class="btn btn-default">'.$tag->Name.'</a>';
-	}
-	return $str;
+function NuliBlog_GethotTags($num) {
+    global $zbp;
+    $moreUrl = NuliBlog_ShowcasePageUrl('page-tags');
+    $limit = max(0, (int)$num - ($moreUrl !== '' ? 1 : 0));
+    $html = '';
+    if ($limit > 0) {
+        foreach ($zbp->GetTagList('', '', array('tag_Count' => 'DESC'), array($limit), '') as $tag) {
+            $html .= '<a href="' . htmlspecialchars($tag->Url, ENT_QUOTES, 'UTF-8') . '" title="' . (int)$tag->Count . '" class="btn btn-default nb-hot-tag">' . htmlspecialchars($tag->Name, ENT_QUOTES, 'UTF-8') . '</a>';
+        }
+    }
+    if ($moreUrl !== '') {
+        $html .= '<a href="' . htmlspecialchars($moreUrl, ENT_QUOTES, 'UTF-8') . '" class="btn btn-default nb-tags-more" aria-label="更多标签">更多</a>';
+    }
+    return $html;
 }
 //卸载主题
 function UninstallPlugin_NuliBlog(){
@@ -148,30 +155,19 @@ function NuliBlog_HomeArticles($articles, $type, $page) {
 
 // Render navigation icons with the page so links do not reflow after JavaScript starts.
 function NuliBlog_Navbar($content) {
-    $paths = array(
-        'globe' => 'M21 12a9 9 0 11-18 0 9 9 0 0118 0M3 12h18M12 3c4 5 4 13 0 18-4-5-4-13 0-18',
-        'home' => 'M3 10l9-7 9 7M5 9v12h5v-7h4v7h5V9',
-        'archive' => 'M4 4h16v5H4zM6 9v12h12V9M10 13h4',
-        'book' => 'M12 5v16M12 5C8 2 4 3 2 4v15c4-2 7-1 10 2 3-3 6-4 10-2V4c-2-1-6-2-10 1z',
-        'code' => 'M8 6l-6 6 6 6M16 6l6 6-6 6M14 3l-4 18',
-        'radio' => 'M4 8h16v13H4zM5 8l13-6M7 12h6M7 16h3M17 14v3',
-        'link' => 'M10 13a5 5 0 007 0l4-4a5 5 0 00-7-7l-3 3M14 11a5 5 0 00-7 0l-4 4a5 5 0 007 7l3-3',
-        'user' => 'M16 7a4 4 0 11-8 0 4 4 0 018 0M4 21v-3a8 8 0 0116 0v3',
-        'message' => 'M3 3h18v14H9l-6 4zM7 7h10M7 12h7',
-        'camera' => 'M3 7h4l2-3h6l2 3h4v14H3zM16 14a4 4 0 11-8 0 4 4 0 018 0',
-        'coffee' => 'M4 8h12v8a5 5 0 01-10 0V8M16 9h2a3 3 0 010 6h-2M3 22h16M8 2v3M12 2v3',
-        'car' => 'M3 14l3-8h12l3 8v6h-3v-3H6v3H3zM3 13h18M7 15h1M16 15h1',
-        'grid' => 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
-    );
+    $paths=NuliBlog_NavIconPaths();$data=NuliBlog_ShowcaseData();$overrides=array();foreach($data['nav_icons'] as $item)$overrides[NuliBlog_NavIconUrlKey($item['url'])]=$item['icon'];$used=array();
     $names = array('好好上网'=>'globe', '业余无线电'=>'radio', '软硬件知识'=>'code',
         '新能源汽车'=>'car', '新能源分享'=>'car', 'S1:短波频率'=>'radio',
         'S2:摄影站'=>'camera', '关于'=>'user');
     $routes = array('category-3.html'=>'globe', 'category-5.html'=>'radio',
         'category-6.html'=>'code', 'category-9.html'=>'car', 'sw.html'=>'radio', 'about.html'=>'user');
-    return preg_replace_callback('/<a\b([^>]*)>(.*?)<\/a>/is', function($m) use ($paths, $names, $routes) {
+    return preg_replace_callback('/<a\b([^>]*)>(.*?)<\/a>/is', function($m) use ($paths, $names, $routes, $overrides, &$used) {
         $label = trim(html_entity_decode(strip_tags($m[2]), ENT_QUOTES, 'UTF-8'));
         $name = preg_replace('/\s+/u', '', str_replace('：', ':', $label));
         $key = isset($names[$name]) ? $names[$name] : '';
+        $url='';if(preg_match('/\shref\s*=\s*([\x22\x27])(.*?)\1/is',' '.$m[1],$href))$url=html_entity_decode($href[2],ENT_QUOTES,'UTF-8');$manual=$overrides[NuliBlog_NavIconUrlKey($url)]??'';
+        $specific=array('产品|设备|器物|收藏集'=>'device','摄影|照片'=>'camera','个人项目|项目集|作品集'=>'project','分类'=>'categories','标签'=>'tag','资源|工具'=>'toolbox','说说|动态'=>'moment','更新日志|更新记录'=>'history','系列|专题'=>'layers','频率'=>'wave','相册'=>'image','书影音|阅读'=>'book','音乐'=>'headphones');foreach($specific as $rule=>$icon)if(preg_match('/'.$rule.'/iu',$label)){$key=$icon;break;}
+
         if (!$key) {
             foreach ($routes as $route => $icon) {
                 if (strpos($m[1], $route) !== false) { $key = $icon; break; }
@@ -188,6 +184,7 @@ function NuliBlog_Navbar($content) {
             }
         }
         if (!$key) $key = 'grid';
+        if($manual)$key=$manual;elseif(isset($used[$key])){foreach(array('radio'=>array('wave','antenna','headphones'),'camera'=>array('image','compass'),'code'=>array('chip','project'),'book'=>array('bookmark','layers'))[$key]??array('compass','bookmark','grid') as $alternative)if(!isset($used[$alternative])){$key=$alternative;break;}}if(!$manual&&isset($used[$key]))foreach(array_keys($paths) as $alternative)if(!isset($used[$alternative])){$key=$alternative;break;}$used[$key]=true;
         $text = htmlspecialchars($label, ENT_QUOTES, 'UTF-8');
         $attrs = preg_replace('/\s+(?:title|aria-label)\s*=\s*([\x22\x27]).*?\1/is', '', $m[1]);
         return '<a'.$attrs.' data-nav-icon="'.$key.'" title="'.$text.'" aria-label="'.$text.'">'

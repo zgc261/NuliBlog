@@ -1,0 +1,50 @@
+/* One frameless viewer for ordinary articles, photography and explicit galleries. */
+.nb-image-open{cursor:zoom-in}
+.showcase-lightbox{position:fixed!important;inset:0!important;width:100vw!important;max-width:none!important;height:100vh!important;height:100dvh!important;max-height:none!important;margin:0!important;padding:12px 18px!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;color:#4a5c76;overflow:hidden!important;box-sizing:border-box}
+.showcase-lightbox:not([open]){display:none!important}.showcase-lightbox[open]{display:grid!important;grid-template-rows:auto minmax(0,1fr) auto;gap:10px}
+.showcase-lightbox::backdrop{background:rgba(231,236,243,.94);backdrop-filter:blur(5px)}
+.showcase-lightbox [hidden]{display:none!important}
+.showcase-lightbox-bar{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:0!important;border:0!important;background:transparent}
+.showcase-lightbox-title{font-size:14px!important;font-weight:500!important;line-height:1.5!important;margin:0!important;padding:0!important;min-width:0;max-height:3em;overflow:auto;overflow-wrap:anywhere;color:#52647f}
+.showcase-lightbox-actions{display:flex;align-items:center;gap:7px;flex:none;flex-wrap:wrap;justify-content:flex-end}
+.showcase-lightbox button{border:1px solid #d6dfed;border-radius:6px;padding:6px 10px;background:#ffffffdd;color:#526b94;font:inherit;font-size:12px;line-height:20px;cursor:pointer;flex:none}
+.showcase-lightbox button:hover{background:#fff;color:#2563eb}.showcase-lightbox button:focus-visible,.showcase-lightbox-stage:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
+.showcase-lightbox .showcase-lightbox-stage{position:relative;display:block;min-height:0!important;overflow:hidden!important;background:transparent!important;touch-action:none;user-select:none}
+.showcase-lightbox .showcase-lightbox-stage>img{position:absolute;left:50%;top:50%;display:block;max-width:none!important;max-height:none!important;width:auto;height:auto;border:0!important;padding:0!important;margin:0!important;border-radius:0!important;box-shadow:none!important;object-fit:contain;transform:translate(-50%,-50%);user-select:none;-webkit-user-drag:none}
+.showcase-lightbox-stage.can-pan{cursor:grab}.showcase-lightbox-stage.is-dragging{cursor:grabbing}
+.showcase-lightbox-error{position:absolute;inset:0;display:grid;place-items:center;font-size:13px;color:#7c8ba3}
+.showcase-lightbox-footer{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;padding:0!important;background:transparent;border:0}
+.showcase-lightbox-caption{font-size:12px;line-height:1.7;color:#6d7e99;margin:0!important;white-space:pre-wrap;overflow-wrap:anywhere;max-height:20vh;overflow:auto;min-width:0}
+.showcase-lightbox-controls{display:flex;align-items:center;justify-content:center;gap:10px;flex:none}.showcase-lightbox-counter{font-size:12px;color:#7f90a9;font-variant-numeric:tabular-nums}
+@media(max-width:600px){.showcase-lightbox{padding:8px!important;gap:8px!important}.showcase-lightbox-bar{align-items:flex-start;gap:7px}.showcase-lightbox-title{font-size:12px!important;max-height:4.5em}.showcase-lightbox-actions{gap:4px;max-width:70%}.showcase-lightbox button{font-size:11px;padding:5px 7px}.showcase-lightbox-footer{flex-direction:column;align-items:stretch;gap:7px}.showcase-lightbox-caption{max-height:17vh;font-size:11px}}
+
+/* Image-only viewing links must not inherit the text link's 3px side margins.
+   A full-width image plus those margins overflows Editor.md's scroll container. */
+.artshow .box .words a.nb-image-open{margin:0!important;padding:0!important;border:0!important;background:transparent!important}
+
+/* Position captions within the displayed image, including linked images in flowing text. */
+.nb-inline-photo {
+    position:relative;
+    display:inline-block;
+    max-width:100%;
+    vertical-align:middle;
+}
+.nb-inline-photo > img { display:block!important; margin:0!important; }
+.nb-inline-photo-caption {
+    position:absolute;
+    left:5px;
+    bottom:5px;
+    max-width:calc(100% - 10px);
+    max-height:calc(100% - 10px);
+    box-sizing:border-box;
+    overflow:hidden;
+    overflow-wrap:anywhere;
+    padding:2px 6px;
+    border-radius:4px;
+    background:rgb(0 0 0 / 72%);
+    color:#fff!important;
+    font-size:12px;
+    line-height:1.5;
+    text-align:left;
+    pointer-events:none;
+}

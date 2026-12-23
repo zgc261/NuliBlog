@@ -6,9 +6,11 @@ if (!$zbp->CheckRights('root')) { $zbp->ShowError(6); exit; }
 if (!$zbp->CheckPlugin('NuliBlog')) { $zbp->ShowError(48); exit; }
 require_once __DIR__ . '/include/showcase.php';
 require_once __DIR__ . '/include/series-admin.php';
-$tabIds = array('nb-links','nb-projects','nb-about','nb-series','nb-appearance','nb-template-guide');
+require_once __DIR__ . '/include/topics-admin.php';
+require_once __DIR__ . '/include/tasks-admin.php';
+$tabIds = array('nb-links','nb-projects','nb-about','nb-series','nb-navigation','nb-appearance','nb-template-guide');
 foreach (NuliBlog_ShowcaseKinds() as $kind => $info) if ($kind !== 'project') $tabIds[] = 'nb-' . $kind;
-$bannerOnlyKinds=array_diff_key(NuliBlog_ShowcaseKinds(),array_flip(array_merge(array('links','projects','project','about'),array_keys(NuliBlog_ShowcaseExtraSchema()))));
+$bannerOnlyKinds=array_diff_key(NuliBlog_ShowcaseKinds(),array_flip(array_merge(array('links','projects','project','about','topic'),array_keys(NuliBlog_ShowcaseExtraSchema()))));
 $bannerOnlyKinds['moments']=NuliBlog_ShowcaseKinds()['moments'];
 $activeTab = isset($_POST['nb_active_tab']) && is_string($_POST['nb_active_tab']) && in_array($_POST['nb_active_tab'],$tabIds,true) ? $_POST['nb_active_tab'] : '';
 $data = NuliBlog_ShowcaseData();
@@ -23,12 +25,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $input = $_POST['showcase'];
             // The former manual moment data is retained, but is no longer edited here.
             $input['moments'] = $data['moments'];
+            $input['now'] = $data['now'];
+            if (!isset($input['tasks'])) $input['tasks'] = ($input['tasks_present']??'')==='1' ? array() : $data['tasks'];
+            if(!isset($input['nav_icons']))$input['nav_icons']=isset($input['nav_icons_present'])&&$input['nav_icons_present']==='1'?array():$data['nav_icons'];
+            if(!isset($input['nav_priority']))$input['nav_priority']=isset($input['nav_priority_present'])&&$input['nav_priority_present']==='1'?array():$data['nav_priority'];
+            if(!isset($input['products']))$input['products']=isset($input['products_present'])&&$input['products_present']==='1'?array():$data['products'];
+            if(!isset($input['topics']))$input['topics']=isset($input['topics_present'])&&$input['topics_present']==='1'?array():$data['topics'];
             if(!isset($input['series']))$input['series']=isset($input['series_present'])&&$input['series_present']==='1'?array():$data['series'];
             if(!isset($input['page_banners']))$input['page_banners']=$data['page_banners'];
             if (isset($input['photo_articles']) && !is_array($input['photo_articles'])) throw new InvalidArgumentException('摄影文章展示设置格式不正确。');
             $input['photo_articles'] = array_replace($data['photo_articles'], isset($input['photo_articles'])?$input['photo_articles']:array());
             $normalized = NuliBlog_ShowcaseNormalize($input);
+            NuliBlog_ProductsValidateReferences($normalized['products'],$data['products']);
             NuliBlog_SeriesValidateReferences($normalized['series'],$data['series']);
+            NuliBlog_TasksValidate($normalized['tasks'],$data['tasks']);
+            NuliBlog_TopicsValidateReferences($normalized['topics'],$data['topics']);
             $targets = NuliBlog_ShowcaseProjectTargets();
             foreach ($normalized['projects'] as $project) {
                 if ($project['page_id'] && (!isset($targets[$project['page_id']]) || !in_array($targets[$project['page_id']]->Template,array('article-project','page-project'),true))) throw new InvalidArgumentException('关联内容需已发布，并使用“NuliBlog · 项目详情”文章模板；旧版详情页面可继续关联。');
@@ -43,6 +54,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             // Preserve valid submitted strings for correction; never echo raw HTML.
             if (isset($input)) {
                 $data = NuliBlog_ShowcaseDefaults();
+                $data['now'] = $input['now'];
+                if (is_array($input['tasks']??null)) $data['tasks']=array_slice($input['tasks'],0,30);
+                if(isset($input['nav_icons'])&&is_array($input['nav_icons']))$data['nav_icons']=array_values(array_filter(array_slice($input['nav_icons'],0,200),'is_array'));
+                if(isset($input['nav_priority'])&&is_array($input['nav_priority']))$data['nav_priority']=array_values(array_filter(array_slice($input['nav_priority'],0,200),'is_string'));
+                if(isset($input['topics'])&&is_array($input['topics']))$data['topics']=array_values(array_filter(array_slice($input['topics'],0,30),'is_array'));
                 if(isset($input['series'])&&is_array($input['series']))$data['series']=NuliBlog_SeriesAdminRows($input['series']);
                 if (isset($input['photo_articles']) && is_array($input['photo_articles'])) $data['photo_articles'] = $input['photo_articles'];
                 $limits = array('links' => 200, 'projects' => 100);
@@ -90,7 +106,8 @@ function NuliBlog_ShowcaseAdminRow($kind, $row, $index, $targets) {
     $get = function ($key) use ($row) { return isset($row[$key]) && is_scalar($row[$key]) ? (string)$row[$key] : ''; };
     NuliBlog_ShowcaseRowStart('manual',$index!=='__INDEX__');
     if ($kind==='gallery') echo '<input type="hidden" data-gallery-order name="'.$prefix.'[order]" value="'.(isset($row['order'])&&is_scalar($row['order'])?(int)$row['order']:0).'">';
-    if (isset(NuliBlog_ShowcaseExtraSchema()[$kind])) {
+    if($kind==='products'){NuliBlog_ProductAdminFields($row,$prefix);}
+    elseif (isset(NuliBlog_ShowcaseExtraSchema()[$kind])) {
         $schema = NuliBlog_ShowcaseExtraSchema()[$kind];
         foreach ($schema['fields'] as $key => $field) {
             $name = $prefix . '[' . $key . ']';
@@ -109,7 +126,12 @@ function NuliBlog_ShowcaseAdminRow($kind, $row, $index, $targets) {
     } elseif ($kind === 'links') {
         foreach (array('name'=>'网站名称','group'=>'分组','url'=>'网站地址','image'=>'头像地址','description'=>'一句话简介') as $key=>$label) NuliBlog_ShowcaseField($prefix.'['.$key.']',$label,$get($key),$key==='description'?'textarea':'text',($key==='url'||$key==='image')?'支持 https:// 完整地址或 / 开头的站内路径；头像可留空。':'');
     } elseif ($kind === 'projects') {
-        foreach (array('name'=>'项目名称','group'=>'分类','description'=>'项目简介','image'=>'封面地址','demo'=>'演示地址','source'=>'源码地址','download'=>'下载地址','updated'=>'更新日期') as $key=>$label) NuliBlog_ShowcaseField($prefix.'['.$key.']',$label,$get($key),$key==='description'?'textarea':($key==='updated'?'date':'text'));
+        echo '<label class="nb-field"><span>项目来源</span><select name="'.$prefix.'[owner]">';
+        foreach (array('personal'=>'个人项目','third-party'=>'第三方项目') as $owner=>$label) echo '<option value="'.$owner.'"'.(($get('owner')?:'personal')===$owner?' selected':'').'>'.$label.'</option>';
+        echo '</select><small>已有项目默认归为个人项目。</small></label>';
+        echo '<input type="hidden" name="'.$prefix.'[download]" value="'.NuliBlog_ShowcaseEscape($get('download')).'">';
+
+        foreach (array('name'=>'项目名称','group'=>'分类','description'=>'项目简介','image'=>'封面地址','demo'=>'演示地址','source'=>'源码地址','updated'=>'更新日期') as $key=>$label) NuliBlog_ShowcaseField($prefix.'['.$key.']',$label,$get($key),$key==='description'?'textarea':($key==='updated'?'date':'text'));
         echo '<label class="nb-field"><span>项目状态</span><select name="'.$prefix.'[status]">';
         foreach (array('active'=>'可使用','developing'=>'开发中','maintained'=>'持续维护','archived'=>'已归档') as $key=>$label) echo '<option value="'.$key.'"'.($get('status')===$key?' selected':'').'>'.$label.'</option>';
         echo '</select></label><label class="nb-field"><span>关联项目详情文章</span><select name="'.$prefix.'[page_id]"><option value="0">不关联</option>';
@@ -133,6 +155,7 @@ function NuliBlog_ShowcaseAdminRow($kind, $row, $index, $targets) {
 $targets = NuliBlog_ShowcaseProjectTargets();
 function NuliBlog_ShowcaseRepeater($kind, $rows, $limit, $targets, $label) {
     global $data;
+    if($kind==='products'){global $zbp;$productIDs=array();foreach($rows as $productRow){$raw=$productRow['article_id']??0;if(is_scalar($raw)&&preg_match('/^[0-9]{1,10}$/D',(string)$raw))$productIDs[]=(int)$raw;}$GLOBALS['NuliBlog_product_admin_posts']=NuliBlog_ProductPosts($productIDs,false);echo '<input type="hidden" name="showcase[products_present]" value="1"><div data-products-api="'.NuliBlog_ShowcaseEscape($zbp->host.'zb_users/theme/NuliBlog/products-api.php').'" data-token="'.NuliBlog_ShowcaseEscape($zbp->GetCSRFToken('NuliBlog_products')).'"></div>';}
     echo '<div class="nb-repeater" data-repeater="'.$kind.'" data-limit="'.$limit.'"><div class="nb-repeater-toolbar"><button type="button" data-rows-expand>全部展开</button><button type="button" data-rows-collapse>全部折叠</button></div><div data-rows>';
     if($kind==='gallery') {
         foreach(NuliBlog_GalleryItems($data,true,false) as $item) {
@@ -149,30 +172,33 @@ function NuliBlog_ShowcaseRepeater($kind, $rows, $limit, $targets, $label) {
  <div class="divHeader"><?php echo $blogtitle; ?></div>
  <div class="SubMenu"><?php NuliBlog_SubMenu('showcase'); ?></div>
  <div id="divMain2" class="nb-admin">
-  <div class="nb-intro"><div><h2>让博客拥有更多面貌</h2><p>维护友链、作品、日常与个人资料，长文内容继续用原编辑器编写。</p></div><a href="<?php echo NuliBlog_ShowcaseEscape($zbp->host); ?>zb_system/cmd.php?act=PageEdt">新建独立页面 ↗</a></div>
-  <div class="nb-help">使用方法：新建独立页面 → 在模板下拉框选择对应的 <b>NuliBlog</b> 模板 → 发布后加入导航。这里保存的是展示卡片资料，不会自动创建或发布页面。各模板的完整说明见主题目录 README.md。</div>
+  <div class="nb-intro"><div><h2>页面内容</h2><p>维护友链、作品、日常与个人资料，长文内容继续用原编辑器编写。</p></div><a href="<?php echo NuliBlog_ShowcaseEscape($zbp->host); ?>zb_system/cmd.php?act=PageEdt">新建独立页面 ↗</a></div>
+  <details class="nb-inline-help"><summary>页面模板使用说明</summary><p>新建独立页面 → 在模板下拉框选择对应的 <b>NuliBlog</b> 模板 → 发布后加入导航。这里保存的是展示卡片资料，不会自动创建或发布页面。各模板的完整说明见主题目录 README.md。</p></details>
   <?php if ($error !== '') { ?><div class="nb-notice error" role="alert"><?php echo NuliBlog_ShowcaseEscape($error); ?></div><?php } elseif (isset($_GET['saved'])) { ?><div class="nb-notice" role="status">页面内容已保存。</div><?php } ?>
   <form method="post" action="showcase.php" id="nb-showcase-form">
    <input type="hidden" name="csrfToken" value="<?php echo NuliBlog_ShowcaseEscape($zbp->GetCSRFToken('NuliBlog_showcase')); ?>">
    <input type="hidden" name="showcase[about][present]" value="1">
    <input type="hidden" name="nb_active_tab" value="<?php echo NuliBlog_ShowcaseEscape($activeTab); ?>">
    <nav class="nb-tabs" aria-label="页面内容分区">
-   <?php $adminTabs = array('links'=>'友情链接','projects'=>'个人项目','about'=>'关于我'); foreach (NuliBlog_ShowcaseExtraSchema() as $kind=>$schema) if ($kind!=='moments') $adminTabs[$kind]=NuliBlog_ShowcaseKinds()[$kind]['name']; foreach($bannerOnlyKinds as $kind=>$info)$adminTabs[$kind]=$info['name']; $adminTabs['series']='系列文章'; $adminTabs['appearance']='展示设置'; $adminTabs['template-guide']='模板清单'; foreach ($adminTabs as $kind=>$label) { ?>
+   <?php $adminTabs = array('links'=>'友情链接','projects'=>'项目分享','topic'=>'专题导航','about'=>'关于我'); foreach (NuliBlog_ShowcaseExtraSchema() as $kind=>$schema) if ($kind!=='moments') $adminTabs[$kind]=NuliBlog_ShowcaseKinds()[$kind]['name']; foreach($bannerOnlyKinds as $kind=>$info)$adminTabs[$kind]=$info['name']; $adminTabs['series']='系列文章'; $adminTabs['navigation']='导航收纳'; $adminTabs['appearance']='展示设置'; $adminTabs['template-guide']='模板清单'; foreach ($adminTabs as $kind=>$label) { ?>
    <a href="#nb-<?php echo $kind; ?>"><span class="nb-tab-icon" aria-hidden="true"><?php echo NuliBlog_ShowcaseIcon($kind==='template-guide'?'reading':$kind); ?></span><span><?php echo $label; ?></span></a>
    <?php } ?>
    </nav>
    <section class="nb-section" data-tab-panel id="nb-links"><h2>友情链接</h2><p>同组站点集中展示，支持分类筛选和搜索。按列表顺序显示；头像可留空，加载失败时显示名称首字。</p><?php NuliBlog_ShowcasePageBannerField('links',$data); NuliBlog_ShowcaseRepeater('links',$data['links'],200,$targets,'友链'); ?></section>
-   <section class="nb-section" data-tab-panel id="nb-projects"><h2>个人项目</h2><p>将重点作品设为精选，其他项目按列表顺序显示。详情通过“文章”发布后，在项目条目中关联；封面、演示、源码和下载地址均可留空。 <a href="<?php echo NuliBlog_ShowcaseEscape($zbp->host); ?>zb_system/cmd.php?act=ArticleEdt">前往新建文章 ↗</a></p><?php NuliBlog_ShowcasePageBannerField('projects',$data); NuliBlog_ShowcaseRepeater('projects',$data['projects'],100,$targets,'项目'); ?></section>
+   <section class="nb-section" data-tab-panel id="nb-projects"><h2>项目分享</h2><p>将重点作品设为精选，其他项目按列表顺序显示。详情通过“文章”发布后，在项目条目中关联；封面、演示、源码和下载地址均可留空。 <a href="<?php echo NuliBlog_ShowcaseEscape($zbp->host); ?>zb_system/cmd.php?act=ArticleEdt">前往新建文章 ↗</a></p><?php NuliBlog_ShowcasePageBannerField('projects',$data); NuliBlog_ShowcaseRepeater('projects',$data['projects'],100,$targets,'项目'); ?></section>
    <section class="nb-section" data-tab-panel id="nb-about"><h2>关于我</h2><p>个人名片、联系方式与成长经历。更长的自我介绍请写在“关于我”独立页面正文中。</p><?php NuliBlog_ShowcasePageBannerField('about',$data); ?><div class="nb-fields">
    <?php foreach (array('name'=>'显示名称','tagline'=>'一句话介绍','avatar'=>'头像地址','interests'=>'兴趣标签','bio'=>'简短自述') as $key=>$label) NuliBlog_ShowcaseField('showcase[about]['.$key.']',$label,$data['about'][$key],$key==='bio'?'textarea':'text',$key==='interests'?'多个标签用逗号分隔。':($key==='avatar'?'留空使用主题 Logo；支持完整网址或 / 开头的站内路径。':'')); ?>
    </div><h3>联系方式</h3><?php NuliBlog_ShowcaseRepeater('contacts',$data['about']['contacts'],10,$targets,'联系方式'); ?><h3>时间线</h3><p>按列表顺序展示，可用上下箭头调整顺序。</p><?php NuliBlog_ShowcaseRepeater('timeline',$data['about']['timeline'],30,$targets,'经历'); ?></section>
-   <?php foreach (NuliBlog_ShowcaseExtraSchema() as $kind=>$schema) { if ($kind === 'moments') continue; ?>
+   <?php foreach (NuliBlog_ShowcaseExtraSchema() as $kind=>$schema) { if (in_array($kind,array('moments','now'),true)) continue; ?>
    <section class="nb-section nb-extra-section" data-tab-panel id="nb-<?php echo $kind; ?>"><h2><?php echo NuliBlog_ShowcaseKinds()[$kind]['name']; ?><small class="nb-section-count"><?php echo count($data[$kind])+($kind==='gallery'?count(NuliBlog_GalleryArticleIndex()):0); ?> 条资料</small></h2><p><?php echo $kind==='gallery'?'摄影文章会自动列入，与手动照片统一排序和设置精选。摄影文章可编辑原文或在作品集中隐藏；手动照片可直接编辑、移除。':NuliBlog_ShowcaseKinds()[$kind]['description'].' 按列表顺序展示，使用上下箭头调整；日期不会自动改变条目顺序。'; ?></p><?php NuliBlog_ShowcasePageBannerField($kind,$data); NuliBlog_ShowcaseRepeater($kind,$data[$kind],$schema['limit'],$targets,$schema['label']); ?></section>
    <?php } ?>
    <?php foreach($bannerOnlyKinds as $kind=>$info) { ?>
    <section class="nb-section" data-tab-panel id="nb-<?php echo $kind; ?>"><h2><?php echo NuliBlog_ShowcaseEscape($info['name']); ?></h2><p><?php echo $kind==='moments'?'说说内容在“文章”中选择说说模板发布；这里仅设置汇总页标题背景。':($kind==='photography'?'摄影内容与排序在“相册”Tab 管理；这里单独设置摄影作品集的标题背景。':'页面自动读取网站内容，这里仅设置标题背景。'); ?></p><?php NuliBlog_ShowcasePageBannerField($kind,$data); ?></section>
    <?php } ?>
+   <?php NuliBlog_TasksAdminPanel($data); ?>
+   <?php NuliBlog_TopicsAdminPanel($data); ?>
    <?php NuliBlog_SeriesAdminPanel($data); ?>
+   <?php NuliBlog_NavPriorityPanel($data); ?>
    <section class="nb-section" data-tab-panel id="nb-appearance"><h2>展示设置</h2><p>标题背景由左侧透明渐变到右侧完整显示，文字不受透明度影响。独立页面可在 Markdown 顶部使用 banner 属性覆盖默认背景。</p><div class="nb-fields">
    <?php NuliBlog_ShowcaseField('showcase[appearance][banner]','默认标题背景图片',$data['appearance']['banner'],'text','留空保留原样式；支持 HTTP/HTTPS 或 / 开头的站内路径。'); ?>
    <label class="nb-field"><span>文章翻篇范围</span><select name="showcase[appearance][navigation]"><option value="typed"<?php echo $data['appearance']['navigation']==='typed'?' selected':''; ?>>按类型：说说、摄影、项目分别浏览</option><option value="mixed"<?php echo $data['appearance']['navigation']==='mixed'?' selected':''; ?>>混合浏览全部文章</option></select><small>按发布时间排序，同一时间按文章编号排序；到达首尾时停止，不循环。</small></label></div></section>
@@ -184,7 +210,7 @@ function NuliBlog_ShowcaseRepeater($kind, $rows, $limit, $targets, $label) {
    <div><strong>说说文章</strong><code>article-moment</code><p>在文章编辑器选择此模板发布，“说说动态”独立页面自动汇总。</p></div><div><strong>摄影作品</strong><code>article-photo</code><p>在文章编辑器发布图片为主的作品，“摄影作品集”独立页面自动汇总。</p></div>
    </div></section>
    <input type="hidden" name="showcase_complete" value="1">
-   <div class="nb-save"><button class="button" type="submit">保存页面内容</button><span>一次保存全部分区；移除条目后需保存才会生效。</span><span role="status" data-admin-status></span></div>
+   <div class="nb-save"<?php if ($error !== '') echo ' data-save-retry'; ?>><button class="button" type="submit">保存页面内容</button><span>有未保存的修改</span><span role="status" data-admin-status></span></div>
   </form>
  </div>
 </div>

@@ -82,3 +82,8 @@
 .showcase-reading-detail{position:absolute;right:16px;top:14px;font-size:12px;line-height:18px}
 .nuliblog-showcase .showcase-reading-detail .showcase-text-link{font-size:12px;color:#71829c}
 @media(max-width:767px){.showcase-reading-card{padding-top:43px}.showcase-reading-detail{top:12px;right:14px}}
+
+/* Project provenance controls. */
+.nb-project-owner{display:inline-block;margin:0 0 8px 8px;padding:2px 7px;border:1px solid var(--nb-line,#dfe4ee);border-radius:5px;font-size:11px;color:var(--nb-secondary,#526176);background:var(--nb-blue-soft,#f1f5fd)}
+.nb-project-owner-filter{display:flex;align-items:center;gap:8px;margin:0 0 20px;font-size:12px;color:var(--nb-secondary,#526176)}
+.nb-project-owner-filter select{padding:5px 9px;border:1px solid var(--nb-line,#dfe4ee);border-radius:6px;background:var(--nb-paper,#fff);color:var(--nb-ink,#202c3e);font:inherit}

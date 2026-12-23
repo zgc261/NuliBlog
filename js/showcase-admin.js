@@ -132,14 +132,44 @@
         if (panel) activate(panel.id, false, true);
         var row = event.target.closest('[data-row]'); if (row) setOpen(row,true);
     }, true);
-    var dirty = false;
-    form.addEventListener('input', function () { dirty = true; });
-    form.addEventListener('change', function () { dirty = true; });
-    form.addEventListener('click', function (event) { if (event.target.closest('[data-add],[data-remove],[data-move]')) dirty = true; });
-    window.addEventListener('beforeunload', function (event) { if (dirty) { event.preventDefault(); event.returnValue = ''; } });
+    var saveBar = form.querySelector('.nb-save');
+    var submitting = false;
+    var baseline;
+    var pending;
+    function snapshot() {
+        return JSON.stringify(Array.from(new FormData(form)).filter(function (field) {
+            return field[0].indexOf('showcase[') === 0;
+        }));
+    }
+    function updateSaveBar() {
+        if (submitting || baseline === undefined) return;
+        saveBar.hidden = !saveBar.hasAttribute('data-save-retry') && snapshot() === baseline;
+    }
+    function scheduleUpdate() {
+        clearTimeout(pending);
+        pending = setTimeout(updateSaveBar, 0);
+    }
+    // The other deferred editors initialize and renumber their fields first.
+    document.addEventListener('DOMContentLoaded', function () {
+        baseline = snapshot();
+        updateSaveBar();
+        new MutationObserver(scheduleUpdate).observe(form, {
+            childList: true, subtree: true, attributes: true,
+            attributeFilter: ['name', 'value']
+        });
+    }, {once:true});
+    form.addEventListener('input', scheduleUpdate);
+    form.addEventListener('change', scheduleUpdate);
+    form.addEventListener('click', scheduleUpdate);
+    window.addEventListener('beforeunload', function (event) {
+        if (!submitting && baseline !== undefined && (saveBar.hasAttribute('data-save-retry') || snapshot() !== baseline)) {
+            event.preventDefault();
+            event.returnValue = '';
+        }
+    });
     form.addEventListener('submit', function () {
         form.querySelectorAll('[data-repeater]').forEach(refresh);
-        dirty = false;
+        submitting = true;
         status.textContent = '正在保存…';
     });
 })();

@@ -105,8 +105,10 @@ function NuliBlog_MomentEditorAssets() {
     global $zbp;
     $base=NuliBlog_ShowcaseEscape($zbp->host.'zb_users/theme/NuliBlog/');
     $unnamed=isset($zbp->lang['msg']['unnamed'])?$zbp->lang['msg']['unnamed']:'';
-    echo '<script src="'.$base.'js/properties.js?v=20261105-tree1"></script>';
+    echo '<script src="'.$base.'js/properties.js?v=20261109-media1"></script>';
+    echo '<link rel="stylesheet" href="'.$base.'style/article-gallery.css?v=20261121-gallery-caption"><link rel="stylesheet" href="'.$base.'style/gallery-editor.css?v=20261106-justified1"><link rel="stylesheet" href="'.$base.'style/image-viewer.css?v=20261109-media1"><script src="'.$base.'js/article-gallery.js?v=20261121-caption2"></script><script src="'.$base.'js/image-viewer.js?v=20261121-caption2" defer></script><script src="'.$base.'js/gallery-editor.js?v=20261106-gallerycombo1" defer></script>';
     echo '<link rel="stylesheet" href="'.$base.'style/moment-editor.css?v=20261104i"><script src="'.$base.'js/moment-editor.js?v=20261104i" data-unnamed="'.NuliBlog_ShowcaseEscape($unnamed).'" data-today="'.date('Y/m/d').'" defer></script>';
+    echo '<link rel="stylesheet" href="'.$base.'style/article-media.css?v=20261117-media6"><script src="'.$base.'js/article-media.js?v=20261117-media6"></script><script src="'.$base.'js/media-editor.js?v=20261117-media6" defer></script>';
 }
 function NuliBlog_MomentListEntry($article) {
     $url=NuliBlog_ShowcaseUrl($article->Url);if($url==='')return '';

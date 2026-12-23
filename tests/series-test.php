@@ -10,6 +10,8 @@ function SubStrUTF8($s,$n){return implode('',array_slice(preg_split('//u',$s,-1,
 function RemoveBOM($s){return preg_replace('/^\xEF\xBB\xBF/','',$s);}function TransferHTML($s,$type){return strip_tags($s);}
 function GetFilesInDir($dir,$ext){$files=array();foreach(glob($dir.'*.'.$ext) as $path)$files[pathinfo($path,PATHINFO_FILENAME)]=$path;return $files;}
 require $theme.'/include.php';
+require_once $theme.'/include/topics-admin.php';
+require_once $theme.'/include/tasks-admin.php';
 class SeriesTestSQL{function Select(...$args){return $args;}}
 class SeriesTestPost{
  public $ID=0,$Title='',$Template='single',$Type=0,$Status=0,$PostTime=0,$UpdateTime=0,$Alias='',$CateID=0,$AuthorID=1,$Meta='',$Tag='',$Intro='',$Content='',$Url='',$Author,$Metas,$Category,$Tags=array(),$IsLock=true,$CommNums=0,$ViewNums=0,$IsTop=0;
@@ -48,7 +50,7 @@ if(strpos($mode,'api:')===0){$_SERVER['REQUEST_METHOD']='GET';parse_str(substr($
 if($mode==='admin'||$mode==='save'){
  require $theme.'/include/series-admin.php';$_GET=array();$_POST=array();$_SERVER['REQUEST_METHOD']=$mode==='save'?'POST':'GET';
  if($mode==='save'){$raw=file_get_contents($argv[2]);$_POST=json_decode($raw,true);if(!is_array($_POST))parse_str($raw,$_POST);}
- $source=file_get_contents($theme.'/showcase.php');$source=str_replace(array("require '../../../zb_system/function/c_system_base.php';","require '../../../zb_system/function/c_system_admin.php';","require_once __DIR__ . '/include/showcase.php';","require_once __DIR__ . '/include/series-admin.php';"),'',$source);
+ $source=file_get_contents($theme.'/showcase.php');$source=str_replace(array("require '../../../zb_system/function/c_system_base.php';","require '../../../zb_system/function/c_system_admin.php';","require_once __DIR__ . '/include/showcase.php';","require_once __DIR__ . '/include/series-admin.php';","require_once __DIR__ . '/include/topics-admin.php';","require_once __DIR__ . '/include/tasks-admin.php';"),'',$source);
  $head='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/zb_users/theme/NuliBlog/style/showcase-admin.css"><script defer src="/zb_users/theme/NuliBlog/js/showcase-admin.js"></script><script defer src="/zb_users/theme/NuliBlog/js/series-admin.js"></script></head><body>';
  $source=str_replace("require \$blogpath . 'zb_system/admin/admin_header.php';",'echo '.var_export($head,true).';',$source);$source=str_replace("require \$blogpath . 'zb_system/admin/admin_top.php';",'',$source);$source=str_replace("require \$blogpath . 'zb_system/admin/admin_footer.php';",'echo "</body></html>";',$source);eval('?>'.$source);exit;
 }

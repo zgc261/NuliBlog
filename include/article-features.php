@@ -10,7 +10,7 @@ function NuliBlog_QueryPosts($select,$where,$order=null,$limit=null) {
     foreach($zbp->GetListOrigin($sql) as $row){$post=new $class();$post->LoadInfoByAssoc($row);$result[]=$post;}
     return $result;
 }
-function NuliBlog_PropertyKeys() { return array('location','shot_date','camera','lens','cover','summary','series','layout','banner','cover_layout','subtitle','audience','status','author'); }
+function NuliBlog_PropertyKeys() { return array('location','shot_date','camera','lens','cover','summary','series','layout','banner','cover_layout','subtitle','audience','status','author','product_brand','product_model','product_category','purchase_date','product_status'); }
 function NuliBlog_ValidateProperties(array $input) {
     $out=array();
     foreach(NuliBlog_PropertyKeys() as $key) {
@@ -18,10 +18,11 @@ function NuliBlog_ValidateProperties(array $input) {
         if(!is_string($input[$key])||strlen($input[$key])>($key==='summary'?1800:1200)||preg_match('/[\x00-\x1f\x7f]/',$input[$key]))throw new InvalidArgumentException('属性 '.$key.' 格式不正确或过长。');
         $value=trim($input[$key]);if($value==='')continue;
         if(in_array($key,array('cover','banner'),true)&&!NuliBlog_ShowcaseUrl($value))throw new InvalidArgumentException('属性 '.$key.' 需使用 HTTP/HTTPS 地址或 / 开头的站内路径。');
-        if($key==='layout'&&!in_array($value,array('single','grid','justified','masonry'),true))throw new InvalidArgumentException('layout 需填写 single、grid、justified 或 masonry。');
+        if($key==='layout'&&!in_array($value,array('single','grid','justified','masonry','caption'),true))throw new InvalidArgumentException('layout 需填写 single、grid、justified、masonry 或 caption。');
         if($key==='cover_layout'&&!in_array($value,array('left','right'),true))throw new InvalidArgumentException('cover_layout 请填写 left 或 right。');
+        if($key==='product_status'&&!isset(NuliBlog_ProductStatuses()[$value]))throw new InvalidArgumentException('product_status 请填写 in_use、collected、transferred 或 planned。');
         if($key==='status')$value=NuliBlog_SeriesStatus($value);
-        if($key==='shot_date'){$date=DateTime::createFromFormat('!Y-m-d',$value);if(!$date||$date->format('Y-m-d')!==$value)throw new InvalidArgumentException('shot_date 需填写有效的 YYYY-MM-DD 日期。');}
+        if(in_array($key,array('shot_date','purchase_date'),true)){$date=DateTime::createFromFormat('!Y-m-d',$value);if(!$date||$date->format('Y-m-d')!==$value)throw new InvalidArgumentException($key.' 需填写有效的 YYYY-MM-DD 日期。');}
         $out[$key]=$value;
     }
     return $out;
@@ -51,14 +52,30 @@ function NuliBlog_Properties($post) {
     }
     try{$parsed=NuliBlog_ParseProperties((string)$post->Content);return $parsed['properties'];}catch(InvalidArgumentException $e){return array();}
 }
+/** Auto excerpts describe the article, rather than displaying gallery control markers. */
+function NuliBlog_GalleryExcerptBody($source){
+    $lines=explode("\n",$source);$out=array();$fence=null;$length=count($lines);
+    for($i=0;$i<$length;$i++){
+        $line=$lines[$i];
+        if($fence!==null){$out[]=$line;if(preg_match('/^ {0,3}'.preg_quote($fence[0],'/').'{'.$fence[1].',}[ \t]*\r?$/D',$line))$fence=null;continue;}
+        if(preg_match('/^ {0,3}(`{3,}|~{3,})/',$line,$match)){$fence=array($match[1][0],strlen($match[1]));$out[]=$line;continue;}
+        if(preg_match('/^:::gallery(?:[ \t]+[^\r\n]*)?[ \t]*\r?$/D',$line)){
+            $end=$i+1;while($end<$length&&!preg_match('/^:::[ \t]*\r?$/D',$lines[$end]))$end++;
+            if($end<$length){$out[]='';$i=$end;continue;}
+        }
+        $out[]=$line;
+    }
+    return implode("\n",$out);
+}
 /** Runs before Markdown plugins, some of which save inside their own hook. Never alter the editor's source. */
 function NuliBlog_SaveProperties(&$post) {
     global $zbp;
     $parsed=NuliBlog_ParseProperties((string)$post->Content);
-    if($parsed['recognized']) {
+    $excerptBody=NuliBlog_GalleryExcerptBody($parsed['body']);
+    if($parsed['recognized']||$excerptBody!==$parsed['body']) {
         if(strpos((string)$post->Intro,'<!--autointro-->')!==false) {
             $limit=isset($zbp->option['ZC_ARTICLE_EXCERPT_MAX'])?max(1,min(10000,(int)$zbp->option['ZC_ARTICLE_EXCERPT_MAX'])):250;
-            $post->Intro=SubStrUTF8($parsed['body'],$limit).'<!--autointro-->';
+            $post->Intro=SubStrUTF8($excerptBody,$limit).'<!--autointro-->';
         } else {$post->Intro=NuliBlog_ParseProperties((string)$post->Intro)['body'];}
     }
     if($parsed['recognized']||isset($_POST['xiurr-editor-html-code']))$post->Metas->NuliBlog_properties=json_encode($parsed['properties'],JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
@@ -94,7 +111,7 @@ function NuliBlog_PhotoDetails($post) {
     if($items!=='')$html.='<dl class="photo-properties">'.$items.'</dl>';
     $layout=$props['layout']??'single';
     $html.='<div class="photo-layout-tools" data-photo-layout-default="'.$layout.'" role="group" aria-label="照片排版">';
-    foreach(array('single'=>'单列','grid'=>'网格','justified'=>'拼接','masonry'=>'瀑布流') as $key=>$label)$html.='<button type="button" data-photo-layout="'.$key.'" aria-pressed="'.($key===$layout?'true':'false').'">'.$label.'</button>';
+    foreach(array('single'=>'单列','grid'=>'网格','justified'=>'拼接','masonry'=>'瀑布流','caption'=>'图片＋侧注') as $key=>$label)$html.='<button type="button" data-photo-layout="'.$key.'" aria-pressed="'.($key===$layout?'true':'false').'">'.$label.'</button>';
     return $html.'</div>';
 }
 function NuliBlog_Neighbors($post) {
@@ -129,7 +146,7 @@ function NuliBlog_LayoutIcon($columns){
     return $html.'</svg>';
 }
 function NuliBlog_ViewTools($kind) {
-    $modes=$kind==='reading'?array('detail'=>'详细','cover-large'=>'封面-大','cover-small'=>'封面-小'):($kind==='projects'?array('list'=>'列表','2'=>'两列','3'=>'三列'):array('2'=>'两列','3'=>'三列','4'=>'四列'));
+    $modes=$kind==='reading'?array('detail'=>'详细','cover-large'=>'封面-大','cover-small'=>'封面-小'):(in_array($kind,array('projects','products'),true)?array('list'=>'列表','2'=>'两列','3'=>'三列'):array('2'=>'两列','3'=>'三列','4'=>'四列'));
     $html='<div class="gallery-layout-switch showcase-layout-switch" role="group" aria-label="显示方式">';
     foreach($modes as $key=>$label){$columns=in_array($key,array('detail','list'),true)?1:($key==='cover-large'?2:($key==='cover-small'?3:(int)$key));$html.='<button type="button" data-view-mode="'.$key.'" aria-pressed="false" aria-label="'.$label.'" title="'.$label.'">'.NuliBlog_LayoutIcon($columns).'<span>'.$label.'</span></button>';}
     return $html.'</div>';
@@ -155,6 +172,6 @@ function NuliBlog_ToolbarBack($post) {
     $photo=$template==='article-photo';$url=NuliBlog_ShowcasePageUrl($photo?'page-photography':'page-projects');
     if($photo&&$url==='')$url=NuliBlog_ShowcasePageUrl('page-gallery');
     if($url==='')return '';
-    $label=$photo?'返回摄影作品集':'返回个人项目集';
+    $label=$photo?'返回摄影作品集':'返回项目分享';
     return '<a class="nb-toolbar-button nb-toolbar-back" href="'.NuliBlog_ShowcaseEscape($url).'" title="'.$label.'" aria-label="'.$label.'">'.NuliBlog_ShowcaseIcon($photo?'gallery':'projects').'<span class="nb-button-label">'.$label.'</span></a>';
 }

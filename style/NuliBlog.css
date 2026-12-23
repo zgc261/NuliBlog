@@ -777,7 +777,7 @@ section.content.active {
     text-align: justify;
 }
 
-.artshow .box .words code {
+.artshow .box .words code:not(:where(.code-wrapper,.code-wrapper *)) {
     font-size: 12px;
 }
 

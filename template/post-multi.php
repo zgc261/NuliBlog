@@ -2,7 +2,8 @@
 {if $article.Template=='article-moment'}
 {template:post-moment}
 {else}
-<li class="post-entry">
+{php}$nb_feed_cover = ''; if ($article->Template === 'article-photo') { $nb_feed_props = NuliBlog_Properties($article); $nb_feed_cover = !empty($nb_feed_props['cover']) ? NuliBlog_ShowcaseUrl($nb_feed_props['cover']) : ''; }{/php}
+<li class="post-entry{if $nb_feed_cover!=''} nb-feed-photo{/if}">
   <div class="right post-entry-body">
     <h2 class="title"><a href="{$article.Url}" target="_blank" rel="noopener">{$article.Title}</a></h2>
     {php}$NuliBlog_list_summary = NuliBlog_ListSummary($article);{/php}
@@ -13,6 +14,7 @@
       <span class="meta-item post-views">阅读 {$article.ViewNums}</span>
     </div>
   </div>
+  {if $nb_feed_cover!=''}<a class="nb-feed-cover" href="{$article.Url}" aria-label="查看摄影作品"><img src="{php}echo NuliBlog_ShowcaseEscape($nb_feed_cover);{/php}" alt="" loading="lazy" decoding="async"></a>{/if}
 </li>
 
 {/if}

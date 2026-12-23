@@ -2,7 +2,7 @@
     'use strict';
     function init() {
         document.querySelectorAll('[data-showcase]').forEach(function (root) {
-            root.querySelectorAll('.showcase-avatar img,.showcase-profile-avatar img,.showcase-project-cover img,.showcase-detail-cover img').forEach(function (img) {
+            root.querySelectorAll('.product-cover img,.showcase-avatar img,.showcase-profile-avatar img,.showcase-project-cover img,.showcase-detail-cover img').forEach(function (img) {
                 function fallback() { img.hidden = true; }
                 img.addEventListener('error', fallback);
                 if (img.complete && !img.naturalWidth) fallback();
@@ -13,12 +13,14 @@
                 var cards = Array.from(root.querySelectorAll('[data-showcase-card]')).filter(function (card) { return card.closest('[data-showcase]') === root; });
                 var search = filter.querySelector('[data-showcase-search]');
                 var group = '';
+                var owner = root.querySelector('[data-project-owner-filter]');
+                if (owner) owner.addEventListener('change', update);
                 var rating = root.querySelector('[data-rating-filter]');
                 if(rating) rating.addEventListener('change',update);
                 function update() {
                     var query = search.value.trim().toLocaleLowerCase(), count = 0;
                     cards.forEach(function (card) {
-                        var visible = (!rating || rating.value === '' || card.dataset.rating === rating.value) && (!group || card.dataset.group === group) && (!query || card.dataset.search.toLocaleLowerCase().indexOf(query) !== -1);
+                        var visible = (!owner || !owner.value || (card.dataset.owner || 'personal') === owner.value) && (!rating || rating.value === '' || card.dataset.rating === rating.value) && (!group || card.dataset.group === group) && (!query || card.dataset.search.toLocaleLowerCase().indexOf(query) !== -1);
                         card.hidden = !visible;
                         if (visible) count++;
                     });

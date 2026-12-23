@@ -13,6 +13,7 @@
             </div>
             {/if}
         </div>
+        <div class="nb-toolbar-right">{template:toolbar-controls}</div>
     </section>
     <section class="artshow content">
         <div class="box" style="max-width:1000px">

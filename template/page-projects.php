@@ -1,6 +1,6 @@
 <?php die();?>
-{* Template Name:NuliBlog · 个人项目 * Template Type:page *}
-{php}$nuliblog_page_kind = 'projects';{/php}
+{* Template Name:NuliBlog · 项目分享 * Template Type:page *}
+{php}$nuliblog_page_kind = 'projects'; $article = clone $article; if (in_array($article->Title, array('个人项目','个人项目集'), true)) $article->Title = '项目分享';{/php}
 {template:header}
 {template:page-toolbar}
 <section class="artshow content nuliblog-showcase showcase-projects" data-showcase="projects"><div class="box">

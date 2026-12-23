@@ -138,7 +138,7 @@ function NuliBlog_SeriesRenderTree($tree,$hub,$prefix=array()){
 }
 function NuliBlog_SeriesCatalogue($article){
     $row=NuliBlog_SeriesFind($article->ID);$tree=$row?NuliBlog_SeriesPublicTree($row,true):array();$html='<section class="series-catalogue" id="nb-series-catalogue" aria-label="系列文章目录"><div class="series-catalogue-title"><h2>系列目录</h2><span>按推荐顺序阅读</span>';
-    if($tree)$html.='<div class="series-tree-actions"><button type="button" data-series-expand-all>全部展开</button><button type="button" data-series-collapse-all>全部折叠</button></div>';
+    if($tree)$html.='<div class="series-tree-actions" role="group" aria-label="系列目录操作"><button type="button" data-series-expand-all>全部展开</button><button type="button" data-series-collapse-all>全部折叠</button><button type="button" data-series-show-excerpts>显示摘要</button><button type="button" data-series-hide-excerpts>隐藏摘要</button></div>';
     $html.='</div>';if(!$tree)return $html.'<p class="series-empty">系列目录正在整理中，欢迎稍后回来阅读。</p></section>';
     return $html.'<nav aria-label="三级系列目录">'.NuliBlog_SeriesRenderTree($tree,(int)$article->ID).'</nav></section>';
 }

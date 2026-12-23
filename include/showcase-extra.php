@@ -4,8 +4,10 @@ if (!defined('ZBP_PATH')) { exit('Access denied'); }
 /** Shared catalogue: native page templates, labels and structured content fields. */
 function NuliBlog_ShowcaseKinds() {
     return array(
+        'topic' => array('name'=>'专题导航','eyebrow'=>'主题精选','description'=>'围绕一个主题，汇集值得阅读与探索的内容。'),
         'links' => array('name'=>'友情链接','eyebrow'=>'朋友与推荐','description'=>'连接有趣的人，发现值得阅读的内容。'),
-        'projects' => array('name'=>'个人项目','eyebrow'=>'个人作品','description'=>'把想法变成可以使用、体验与分享的作品。'),
+        'products' => array('name'=>'产品汇总','eyebrow'=>'我的设备','description'=>'记录使用过的设备、收藏与真实体验。'),
+        'projects' => array('name'=>'项目分享','eyebrow'=>'项目发现','description'=>'分享自己的实践，也发现值得体验的第三方项目。'),
         'project' => array('name'=>'项目详情','eyebrow'=>'项目介绍','description'=>''),
         'about' => array('name'=>'关于我','eyebrow'=>'认识一下','description'=>'关于我，以及这个记录与分享的地方。'),
         'archive' => array('name'=>'文章归档','eyebrow'=>'时间里的文字','description'=>'沿着时间线，重新发现那些写下的想法。'),
@@ -17,12 +19,13 @@ function NuliBlog_ShowcaseKinds() {
         'reading' => array('name'=>'书影音','eyebrow'=>'阅读与欣赏','description'=>'书页、光影与旋律，记录那些留下回响的作品。'),
         'photography' => array('name'=>'摄影作品集','eyebrow'=>'用照片讲故事','description'=>'以光影记录生活，在镜头里发现值得珍藏的瞬间。'),
         'gallery' => array('name'=>'相册','eyebrow'=>'光影留存','description'=>'收集生活里的画面，留住值得回看的瞬间。'),
-        'now' => array('name'=>'近况','eyebrow'=>'此刻正在做','description'=>'最近的关注、正在推进的事情，以及下一步的小目标。'),
+        'now' => array('name'=>'任务时间轴','eyebrow'=>'任务进展','description'=>'最近的关注、正在推进的事情，以及下一步的小目标。'),
         'changelog' => array('name'=>'更新日志','eyebrow'=>'持续生长','description'=>'记录网站与作品的变化，让每一次进步都有迹可循。')
     );
 }
 function NuliBlog_ShowcaseExtraSchema() {
     return array(
+        'products'=>array('limit'=>200,'label'=>'产品','unit'=>'个产品','empty'=>'设备与体验正在整理中。','fields'=>array()),
         'moments'=>array('limit'=>100,'label'=>'动态','unit'=>'条动态','empty'=>'新的日常片段，正在慢慢积累。','fields'=>array(
             'date'=>array('时间','date',10), 'group'=>array('话题','text',120), 'text'=>array('动态正文','textarea',6000,'required'=>true), 'image'=>array('配图地址','url',1200), 'url'=>array('相关链接','url',1200))),
         'resources'=>array('limit'=>200,'label'=>'资源','unit'=>'项资源','empty'=>'好用的资源正在整理中。','fields'=>array(
@@ -39,6 +42,7 @@ function NuliBlog_ShowcaseExtraSchema() {
 }
 function NuliBlog_ShowcaseExtraNormalize(array $data, array $result) {
     foreach (NuliBlog_ShowcaseExtraSchema() as $kind => $schema) {
+        if($kind==='products'){$result[$kind]=NuliBlog_ProductsNormalize($data[$kind]??array());continue;}
         $result[$kind] = array();
         foreach (NuliBlog_ShowcaseRows($data,$kind,$schema['limit']) as $row) {
             $item = array(); $hasContent = false;
@@ -70,6 +74,10 @@ function NuliBlog_ShowcaseExtraNormalize(array $data, array $result) {
             $result[$kind][] = $item;
         }
     }
+    $result['nav_icons']=NuliBlog_NavIconsNormalize($data['nav_icons']??array());
+    $result['nav_priority']=NuliBlog_NavPriorityNormalize($data['nav_priority']??array());
+    $result['tasks']=NuliBlog_TasksNormalize($data['tasks']??array());
+    $result['topics']=NuliBlog_TopicsNormalize($data['topics']??array());
     $result['series']=NuliBlog_SeriesNormalize(isset($data['series'])?$data['series']:array());
     $result['page_banners']=NuliBlog_PageBannersNormalize(isset($data['page_banners'])?$data['page_banners']:array());
     $result['appearance']=NuliBlog_AppearanceNormalize(isset($data['appearance'])?$data['appearance']:array());
@@ -87,6 +95,20 @@ function NuliBlog_ShowcaseExtraHeader($kind,array $rows) {
     foreach ($rows as $row) $groups[NuliBlog_ShowcaseExtraGroup($kind,$row)] = true;
     return NuliBlog_ShowcaseFilter($groups,NuliBlog_ShowcaseKinds()[$kind]['name'],$kind);
 }
+/** Small built-in SVGs; resource styling does not depend on an icon font. */
+function NuliBlog_ResourceIcon($group) {
+    $name='tag';
+    if($group==='')$name='layers';
+    elseif(preg_match('/开发|编程|代码|程序|developer|coding|code/iu',$group))$name='code';
+    elseif(preg_match('/文本|文档|文字|笔记|text|document/iu',$group))$name='book';
+    elseif(preg_match('/图片|图像|摄影|视频|媒体|image|photo|video|media/iu',$group))$name='image';
+    elseif(preg_match('/音乐|音频|audio|music/iu',$group))$name='headphones';
+    elseif(preg_match('/无线电|收音|radio/iu',$group))$name='radio';
+    elseif(preg_match('/工具|实用|tool|utility/iu',$group))$name='toolbox';
+    elseif(preg_match('/学习|教程|资料|阅读|learn|read/iu',$group))$name='book';
+    $paths=NuliBlog_NavIconPaths();
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'.$paths[$name].'"/></svg>';
+}
 function NuliBlog_ShowcaseExtraLink($url,$label='了解更多') {
     if ($url === '' || !NuliBlog_ShowcaseUrl($url)) return '';
     return '<a class="showcase-text-link" href="'.NuliBlog_ShowcaseEscape($url).'" target="_blank" rel="noopener noreferrer">'.$label.' ↗</a>';
@@ -101,11 +123,12 @@ function NuliBlog_ShowcaseExtraCards($kind) {
         $group=NuliBlog_ShowcaseExtraGroup($kind,$row);
         $title=isset($row['name'])?$row['name']:(isset($row['title'])?$row['title']:'');
         $body=isset($row['text'])?$row['text']:(isset($row['description'])?$row['description']:'');
-        $attrs=' data-showcase-card data-group="'.NuliBlog_ShowcaseEscape($group).'" data-search="'.NuliBlog_ShowcaseEscape($title.' '.$body.' '.($row['creator']??'')).'"';
+        $attrs=' data-showcase-card data-group="'.NuliBlog_ShowcaseEscape($group).'" data-search="'.NuliBlog_ShowcaseEscape($title.' '.$body.' '.($row['creator']??'').($kind==='resources'?' '.$group:'')).'"';
         $date=empty($row['date'])?'':'<time datetime="'.$row['date'].'">'.$row['date'].'</time>';
         $tag='<span class="showcase-extra-tag">'.NuliBlog_ShowcaseEscape($group).'</span>';
         if ($kind==='resources') {
-            $html.='<a class="showcase-resource-card"'.$attrs.' href="'.NuliBlog_ShowcaseEscape($row['url']).'" target="_blank" rel="noopener noreferrer"><span class="showcase-avatar">'.NuliBlog_ShowcaseMonogram($title,$row['image']).'</span><div>'.$tag.'<h2>'.NuliBlog_ShowcaseEscape($title).'</h2><p>'.nl2br(NuliBlog_ShowcaseEscape($body)).'</p></div><span class="showcase-card-arrow">↗</span></a>';
+            $icon=$row['image']!==''?NuliBlog_ShowcaseMonogram($title,$row['image']):NuliBlog_ResourceIcon($group);
+            $html.='<a class="showcase-resource-card"'.$attrs.' href="'.NuliBlog_ShowcaseEscape($row['url']).'" target="_blank" rel="noopener noreferrer"><div class="resource-card-heading"><span class="showcase-avatar" aria-hidden="true">'.$icon.'</span><h2>'.NuliBlog_ShowcaseEscape($title).'</h2></div><p class="resource-card-description">'.nl2br(NuliBlog_ShowcaseEscape($body)).'</p><div class="resource-card-footer">'.$tag.'<span class="resource-card-launch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3h7v7M21 3l-11 11M10 3H3v18h18v-7"/></svg><span>访问</span></span></div></a>';
         } elseif ($kind==='gallery') {
             $html.='<figure class="showcase-photo-card"'.$attrs.'><a class="showcase-photo-open" data-gallery-open data-title="'.NuliBlog_ShowcaseEscape($title).'" data-caption="'.NuliBlog_ShowcaseEscape($body).'" href="'.NuliBlog_ShowcaseEscape($row['image']).'" aria-label="查看照片：'.NuliBlog_ShowcaseEscape($title).'"><img src="'.NuliBlog_ShowcaseEscape($row['image']).'" alt="'.NuliBlog_ShowcaseEscape($title).'" loading="lazy" decoding="async"><span class="showcase-photo-fallback" hidden>图片暂时无法显示</span><span class="showcase-photo-zoom" aria-hidden="true">＋</span></a><figcaption>'.$tag.'<h2>'.NuliBlog_ShowcaseEscape($title).'</h2>'.$date.'<p>'.nl2br(NuliBlog_ShowcaseEscape($body)).'</p></figcaption></figure>';
         } elseif ($kind==='reading') {

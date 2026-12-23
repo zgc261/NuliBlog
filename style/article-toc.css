@@ -16,7 +16,7 @@
 .article-toc-sublist .article-toc-link { font-size:13px; }
 .article-toc-link[aria-current="location"] { color:var(--accent,#0e38b1); background:var(--accent-soft,#eef2fb); font-weight:600; }
 .article-toc-link[aria-current="location"]::before { content:""; position:absolute; left:0; top:8px; bottom:8px; width:3px; border-radius:3px; background:var(--accent,#0e38b1); }
-.artshow .words :is(h2,h3) { scroll-margin-top:calc(var(--toolbar-height,52px) + 20px); }
+.artshow .words :is(h1,h2,h3,h4,h5,h6) { scroll-margin-top:calc(var(--toolbar-height,52px) + 20px); }
 .article-toc-backdrop { display:none; }
 .article-toc-toggle { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:32px; padding:6px 10px; border:1px solid var(--line,#dfe4ee); border-radius:7px; background:var(--surface,#fff); color:var(--accent,#0e38b1); font-size:12px; line-height:1.5; white-space:nowrap; cursor:pointer; }
 .article-toc-toggle svg { width:15px; height:15px; flex:none; }
@@ -52,4 +52,4 @@ section.toolbar .article-toc-toggle { margin-left:auto; flex:0 0 auto; }
 @media (prefers-reduced-motion:reduce) { .article-toc-link { transition:none; } }
 
 /* H2 chapters use the theme colour even when not active. */
-.article-toc-link.article-toc-link-h2 { color:var(--accent,#0e38b1); }
+.article-toc-link.article-toc-link-h1,.article-toc-link.article-toc-link-h2 { color:var(--accent,#0e38b1); }

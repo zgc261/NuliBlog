@@ -1,0 +1,1 @@
+document.addEventListener('change',function(event){var select=event.target.closest('[data-nav-icon-select]');if(!select)return;var path=select.closest('.nb-nav-icon-row').querySelector('svg path');path.setAttribute('d',select.selectedOptions[0].dataset.path);});

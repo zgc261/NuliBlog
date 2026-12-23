@@ -1,54 +1,24 @@
-<!DOCTYPE HTML>
-<html lang="zh-cn">
+<?php die();?>
+<!DOCTYPE html>
+<html lang="zh-CN" class="nb-visual-sample" data-nb-visual="error">
 <head>
-    <meta charset="UTF-8"/>
-    <title>{if isset($zbp)}{$zbp.name}-{/if}公益404</title>
-    <style type="text/css">
-        body,div,p,h1,h2,h3,h4{ margin: 0; padding: 0;}
-        body{font:400 14px/1.333 "Tahoma",microsoft yahei; color: #333; /*background:url(images/bg_grey.png);*/ }
-
-        /*.nf-header,.nf-footer{ background: #333; height: 30px; width: 100%; margin-bottom: 30px;}*/
-        .nf-conect{ width:960px; margin: 0 auto;}
-        .c-banner{ margin-bottom: 20px;}
-
-        .box-item{ padding: 10px; margin-bottom:20px;}
-        .box-item .box-hd{ margin-bottom: 15px; padding: 10px; border-bottom: 1px solid #999; }
-        .box-item .box-hd h2{font-size: 16px; font-weight: 700; color: #444;}
-        .box-item .box-bd p{ line-height: 1.8; margin-bottom: 5px;}
-        .box-item .box-bd h3{ color:#3D81A7; font-size: 14px; margin-bottom: 18px; padding: 0 10px;}
-		.box-item .box-bd h4{ font-size: 12px; margin-bottom: 10px; padding: 0 10px;}
-		
-        .box-item .box-bd .ui-wrap{padding:0 10px;margin:0px 0 20px 0;}
-		.box-item .box-bd  .ui-wrap-pic{padding:0 10px;margin:0;}
-		
-        .fn-idt{ text-indent: 2em;}              /* 内容缩进2em */
-        .ui-mgb15{ margin-bottom: 15px;}         /* 下margin 15px */
-        .ui-mgb30{margin-bottom: 30px;}          /* 下margin 15px */
-		.ui-mgb25{margin: 0 0 25px 20px;}          /* 下margin 10px */
-        .ui-tc{ text-align: center;}             /* 内容居中 */
-
-        textarea{width:600px;height:40px;border:1px solid #7F9DB9;resize:0;padding:10px}
-        .icon_err{display:inline-block;width:113px;height:117px;overflow:hidden;line-height:500px;background-image:url(http://mat1.gtimg.com/www/404/404.png);}
-        
-        .box-item .hint_tips{color:#545454;background:#E3E3E3;padding:5px;margin:20px 10px 15px;}
-        .box-item .hint_tips h4{font-size:14px;margin-bottom:5px;padding:0;}
-
-        .mod_img{*zoom:1;}
-        .mod_img:after{clear:both;height:0;display:block;content:"";}
-        .mod_img .img_wrap{float:left;width:130px;margin-right:10px;_margin-right:7px;}
-        .mod_img .txt_details{overflow:hidden;*zoom:1;}
-
-        .tc_gy{display:inline-block;width:50px;height:50px;line-height:200px;overflow:hidden;background-image:url(http://mat1.gtimg.com/www/404/tc_gy.png)}
-        .baby_back{display:inline-block;width:107px;height:40px;line-height:200px;overflow:hidden;background-image:url(http://mat1.gtimg.com/www/404/baby_back.png)}
-
-        a{color:#2F93CE;text-decoration:none;}
-		
-		.m{margin-bottom:0; padding-bottom:0;}
-		#iShare{margin-top:15px;}
-    </style>
+<script>try { if (localStorage.getItem("NuliBlog-color-mode") === "dark") document.documentElement.setAttribute("data-nb-dark", ""); } catch (error) {}</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>页面未找到 · {$name}</title>
+<link rel="stylesheet" href="{$host}zb_users/theme/{$theme}/style/misans-subsets.css?v=20261031-nuliblog1">
+<link rel="stylesheet" href="{$host}zb_users/theme/{$theme}/style/visual-system.css?v=20261109-layoutfix1">
+<link rel="stylesheet" href="{$host}zb_users/theme/{$theme}/style/color-mode.css?v=20261119-mode1"/>
+<script src="{$host}zb_users/theme/{$theme}/js/color-mode.js?v=20261119-mode1" defer></script>
 </head>
-<body>
-    <a href="https://zgc261.com/">点击返回首页</a>
-<script type="text/javascript" src="http://www.qq.com/404/search_children.js" charset="utf-8"></script>
+<body class="nb-error-page">
+<main class="nb-error-card">
+<a class="nb-error-brand" href="{$host}"><img src="{$host}zb_users/theme/{$theme}/images/logo.png" alt="" width="40" height="40"><span>{$name}</span></a>
+<p class="nb-error-code" aria-hidden="true">404</p>
+<h1>这一页，暂时没有找到</h1>
+<p>链接可能已经变更，或者页面已被移除。回到首页，继续发现值得阅读的内容。</p>
+<a class="nb-error-home" href="{$host}">返回首页 <span aria-hidden="true">→</span></a>
+</main>
 </body>
 </html>

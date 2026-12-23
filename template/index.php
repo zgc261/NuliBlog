@@ -1,12 +1,13 @@
 <?php die();?>
 {template:header}
-    <section class="toolbar">
+    <section class="toolbar nb-list-toolbar">
         <a class="mobile-brand" href="{$host}" aria-label="返回首页"><img src="{$host}zb_users/theme/{$theme}/images/logo.png" alt="{$name}" width="36" height="36" /></a>
     	<a class="homelink"><span class="switch glyphicon glyphicon-th-list"></span></a>
         <div class="category btn-group" role="navigation" aria-label="文章标签" tabindex="0">
-        	<a href="javascript:;" class="btn btn-default">Tags</a>
+        	<span class="btn btn-default nb-tags-label">Tags</span>
             {NuliBlog_GethotTags($zbp->Config('NuliBlog')->NuliBlog_tagnum)}
         </div>
+        <div class="nb-toolbar-right">{template:toolbar-controls}</div>
     </section>
     <section class="artlist content{if $type=='index'} home-feed{/if}">
         <div class="article-feed-heading">

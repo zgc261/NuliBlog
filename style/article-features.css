@@ -162,3 +162,10 @@ section.toolbar .nb-toolbar-button{width:30px;min-width:30px;min-height:28px;hei
 .showcase-projects-heading .showcase-layout-switch button>span{display:none}
 .showcase-projects-heading .showcase-layout-switch button{padding:6px 7px}
 }
+
+.special-photo[data-photo-layout=caption] .words .special-image-grid{display:block!important;columns:auto}
+.special-photo[data-photo-layout=caption] .words .photo-frame{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;width:100%!important;margin:0 0 28px!important;align-items:stretch}
+.special-photo[data-photo-layout=caption] .words .photo-frame.has-photo-caption{grid-template-columns:minmax(0,4fr) minmax(0,1fr)}
+.special-photo[data-photo-layout=caption] .words .photo-frame>a{min-width:0;align-self:start}
+.special-photo[data-photo-layout=caption] .words .photo-frame figcaption{text-align:left!important;align-self:end;overflow:auto;padding:0!important;margin:0!important;font-size:13px!important;line-height:1.8!important;color:#7e8da6!important}
+@media(max-width:600px){.special-photo[data-photo-layout=caption] .words .photo-frame.has-photo-caption{grid-template-columns:minmax(0,1fr);gap:12px}.special-photo[data-photo-layout=caption] .words .photo-frame figcaption{font-size:12px!important}}
